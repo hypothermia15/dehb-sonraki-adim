@@ -1,6 +1,6 @@
 # DEHB'de Bir Sonraki Adım (Türkçe uyarlama)
 
-> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe uyarlamasıdır (MIT). Uygulama Türkçe için yeniden yazıldı; neyin alındığı, çıkarıldığı ve eklendiği [UYARLAMA.md](UYARLAMA.md) dosyasındadır. Aşağıdaki metin özgün README'dir ve özgün sürümü anlatır; bu depoda artık bulunmayan dosyalara değinir.
+> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe uyarlamasıdır (MIT). [Canlı sayfa](https://hypothermia15.github.io/dehb-sonraki-adim/). Uygulama Türkçe için yeniden yazıldı; neyin alındığı, çıkarıldığı ve eklendiği [UYARLAMA.md](UYARLAMA.md) dosyasındadır. Aşağıdaki metin özgün README'dir ve özgün sürümü anlatır; bu depoda artık bulunmayan dosyalara değinir.
 
 ---
 
