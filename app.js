@@ -5,9 +5,41 @@
    Kaydedilen adımlar yalnızca bu tarayıcıda durur; hiçbir veri gönderilmez. */
 
 const DEPO = "dehb-adimlar-v1";
+const TERCIH_DEPO = "dehb-adim-tercih-v1";
 const ADIM_SINIRI = 100;
-const durum = { gorunum: "ana", yas: "hepsi", arama: "", senaryo: null, kip: "adim", secim: null, prova: 0, provaSecim: null };
+const TEMA_RENK = { light: "#faf8f5", sepia: "#f3ead9", dark: "#121118" };
+const YAZI_OLCEKLER = [1, 1.1, 1.2];
+const durum = { gorunum: "ana", yas: "hepsi", arama: "", senaryo: null, kip: "adim", secim: null, prova: 0, provaSecim: null, tema: "light", yazi: 1 };
 let kayitli = [];
+
+function tercihOku() {
+  try { return JSON.parse(localStorage.getItem(TERCIH_DEPO) || "{}") || {}; } catch { return {}; }
+}
+function tercihYaz() {
+  try { localStorage.setItem(TERCIH_DEPO, JSON.stringify({ tema: durum.tema, yazi: durum.yazi })); } catch {}
+}
+function temaUygula(t) {
+  const sec = t === "dark" || t === "sepia" ? t : "light";
+  durum.tema = sec;
+  document.documentElement.setAttribute("data-tema", sec);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", TEMA_RENK[sec]);
+  for (const b of document.querySelectorAll("[data-tema]")) {
+    b.setAttribute("aria-pressed", b.dataset.tema === sec ? "true" : "false");
+  }
+  tercihYaz();
+}
+function yaziUygula(olcek) {
+  const v = YAZI_OLCEKLER.includes(Number(olcek)) ? Number(olcek) : 1;
+  durum.yazi = v;
+  document.documentElement.style.setProperty("--yazi-olcek", String(v));
+  const btn = document.getElementById("yazi-btn");
+  if (btn) {
+    btn.classList.toggle("olcekli", v > 1);
+    btn.title = `Yazı boyutu: %${Math.round(v * 100)}`;
+  }
+  tercihYaz();
+}
 
 function kac(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -192,7 +224,15 @@ function acilKutu() {
 }
 
 function gorAna() {
-  return `<section class="giris"><p class="ust">Ebeveynler için · DEHB</p><h1>Bir sonraki küçük adım</h1><p class="lead">Dikkatin, duyguların ve gündelik hayatın çarpıştığı anlar için. Yargı yok, uzun liste yok: yaşadığınız duruma yakın olanı seçin, denenecek tek bir şey bulun.</p><div class="dugme-sira"><button class="btn ana" data-git="durumlar">Durumumu seç</button><button class="btn" data-eylem="prova">Önce bir konuşmayı prova et</button></div><p class="not">Hesap yok · Çocuğa ait bilgi istenmez · Hiçbir veri gönderilmez</p></section>
+  const kayitSet = new Set(kayitli.map((k) => k.senaryo));
+  const denendiSet = new Set(kayitli.filter((k) => k.durum === "denendi").map((k) => k.senaryo));
+  const serit = `<section class="durum-serit" aria-label="8 günlük durum haritası"><div class="durum-serit-ust"><strong>8 günlük durum haritası</strong><span>${kayitSet.size} / ${senaryolar.length} kaydedildi · ${denendiSet.size} denendi</span></div><div class="durum-noktalar">${senaryolar.map((s) => {
+    const cls = denendiSet.has(s.id) ? " denendi" : (kayitSet.has(s.id) ? " kayit" : "");
+    const kisa = s.baslik.split(" ").slice(0, 2).join(" ");
+    return `<button type="button" class="durum-nokta${cls}" data-senaryo="${s.id}"><span aria-hidden="true">${s.simge}</span><span>${kac(kisa)}</span>${denendiSet.has(s.id) ? " ✓" : ""}</button>`;
+  }).join("")}</div></section>`;
+  return `<section class="giris"><div class="giris-grid"><div><p class="ust">Ebeveynler için · DEHB</p><h1>Bir sonraki küçük adım</h1><p class="lead">Dikkatin, duyguların ve gündelik hayatın çarpıştığı anlar için. Yargı yok, uzun liste yok: yaşadığınız duruma yakın olanı seçin, denenecek tek bir şey bulun.</p><div class="dugme-sira"><button class="btn ana" data-git="durumlar">Durumumu seç</button><button class="btn" data-eylem="prova">Önce bir konuşmayı prova et</button></div><p class="not">Hesap yok · Çocuğa ait bilgi istenmez · Hiçbir veri gönderilmez</p></div><figure class="kapak-levha"><img src="assets/img/kapak-levha.jpg" alt="8 günlük durum adımı ve sakin ebeveynlik ritmi görsel levhası" width="1200" height="675" loading="eager"><figcaption>8 günlük durum · 3 adımda küçük eylem · Türkiye’de okul ve RAM yolu</figcaption></figure></div></section>
+  ${serit}
   <div class="uyari-kutu" role="note"><strong>Bu sayfa tanı koymaz, tedavi önermez.</strong> Buradaki adımlar genel ebeveynlik önerileridir; çocuğunuzu izleyen hekimin ve öğretmenin yerini tutmaz. İlaç konusundaki her karar hekimle verilir.</div>
   <h2 class="bolum-bas">Tanıdık geliyor mu?</h2><div class="kartlar">${senaryolar.slice(0, 4).map(kart).join("")}</div><p><button class="metin-bag" data-git="durumlar">Sekiz durumun hepsini gör →</button></p>
   <section class="uc-adim"><div><strong>1</strong>Anı anlayın</div><div><strong>2</strong>Tek bir adım seçin</div><div><strong>3</strong>Deneyin, bakın, sürdürün</div></section>
@@ -219,7 +259,7 @@ function gorDetay() {
   ${s.uyari ? `<p class="uyari-kutu"><strong>Ne zaman başka yardım:</strong> ${kac(s.uyari)}</p>` : ""}
   <section class="soru-kutu"><h3>Adımı size uyarlamak için tek soru</h3><div class="secenekler"><button type="button" class="secenek${durum.secim === 0 ? " acik" : ""}" data-secim="0" aria-pressed="${durum.secim === 0}">${kac(s.soru[0])}</button><button type="button" class="secenek${durum.secim === 1 ? " acik" : ""}" data-secim="1" aria-pressed="${durum.secim === 1}">${kac(s.soru[1])}</button></div>${yanit}</section>
   ${s.okul ? '<p class="kopru">Okulla birlikte çalışmanın Türkiye’deki yolları: <button class="metin-bag" data-git="okul">Okul ve RAM →</button></p>' : ""}
-  <div class="dugme-sira"><button class="btn" data-eylem="kopyala">Sözü kopyala</button><button class="btn" data-eylem="ozet">Bakım veren için özet hazırla</button></div>
+  <div class="dugme-sira"><button class="btn" data-eylem="kopyala">Sözü kopyala</button><button class="btn" data-eylem="ozet">Bakım veren için özet hazırla</button><button class="btn" data-eylem="yazdir">Adım kartını yazdır / PDF</button></div>
   <p class="dipnot">Bu adımlar davranışsal ebeveyn eğitimi programlarında kullanılan genel ilkelere dayanır (tek ve açık yönerge, işi küçültme, seçenek sunma, sakin anda planlama). Tek tek adımlar ayrı ayrı sınanmış tedaviler değildir. Ayrıntı: <button class="metin-bag" data-git="anla">Kanıt ne diyor?</button></p></article></div>`;
 }
 
@@ -238,11 +278,20 @@ function gorAnla() {
 
 function gorOkul() {
   return `<section class="sayfa-bas"><h1>Okul ve RAM</h1><p>Türkiye’de okulla birlikte çalışmanın resmî yolları. Aşağıdaki bilgiler Özel Eğitim Hizmetleri Yönetmeliği’ne dayanır; uygulama ilden ile ve okuldan okula değişebilir.</p></section>
+  <section class="ram-harita" aria-label="Okul ve RAM dört basamaklı süreç haritası">
+    <p class="ram-harita-bas">Türkiye’de 4 Basamaklı Okul Desteği Yolu</p>
+    <div class="ram-adimlar">
+      <button type="button" class="ram-kart" data-ram-ac="ram-1"><span class="ram-no">1</span><strong>Öğretmen &amp; Rehberlik</strong><span>Tek gözlem, 1 haftalık sınıf içi deneme</span></button>
+      <button type="button" class="ram-kart" data-ram-ac="ram-2"><span class="ram-no">2</span><strong>RAM Değerlendirmesi</strong><span>Veli/okul talebiyle eğitsel değerlendirme</span></button>
+      <button type="button" class="ram-kart" data-ram-ac="ram-3"><span class="ram-no">3</span><strong>BEP Geliştirme Birimi</strong><span>Yıllık hedefler, ortam ve sınav uyarlaması</span></button>
+      <button type="button" class="ram-kart" data-ram-ac="ram-4"><span class="ram-no">4</span><strong>Destek Eğitim Odası</strong><span>İhtiyaç duyulan alanlarda birebir destek</span></button>
+    </div>
+  </section>
   <div class="konular">
-  <details class="konu" open><summary>1. Önce sınıf öğretmeni ve rehberlik servisi</summary><p>Çoğu güçlük resmî bir sürece gerek kalmadan, öğretmenle tek bir hedefte anlaşarak ele alınabilir. Görüşmeye tek bir gözlem ve tek bir istekle gidin; bir hafta sonra birlikte bakmayı önerin. Okulun rehberlik servisi bu görüşmeye katılabilir ve sınıf içi düzenlemeler konusunda öğretmene destek olabilir.</p></details>
-  <details class="konu"><summary>2. Rehberlik ve Araştırma Merkezi (RAM)</summary><p>Çocuğun eğitsel değerlendirmesi RAM’da yapılır. Yönetmeliğe göre ilk başvuruyu okul yönetimi, veli ya da 18 yaşından büyük bireyin kendisi RAM’a yapar (Madde 7); başvuru belgeleri arasında bireyin, velisinin ya da okul yönetiminin yazılı talebi sayılır (Madde 8) ve değerlendirme sürecinde velinin görüşü alınır (Madde 7).</p><p>DEHB tanısı tek başına belirli bir eğitim hizmetini kendiliğinden getirmez. Hangi desteğin uygun olduğuna RAM’daki eğitsel değerlendirme sonunda karar verilir. Başvurudan önce çocuğu izleyen hekimle ve okulun rehberlik servisiyle konuşmak, sürecin gerekli olup olmadığını anlamanıza yardım eder.</p></details>
-  <details class="konu"><summary>3. Bireyselleştirilmiş Eğitim Programı (BEP)</summary><p>BEP, özel eğitim ihtiyacı olan öğrencinin gelişim özelliklerine, eğitim ihtiyaçlarına ve performansına göre hazırlanan, destek eğitim hizmetlerini de içeren programdır (Madde 4). İçeriğinde yıllık ve kısa dönemli amaçlar, destek eğitimin türü ve süresi, kullanılacak yöntemler ve ortam düzenlemeleri yer alır (Madde 20). Kaynaştırma ya da bütünleştirme yoluyla eğitim yapılan okullarda BEP geliştirme birimi kurulması zorunludur (Madde 22).</p><p>Yönetmelik, ailelerin özel eğitim sürecinin her aşamasına etkin katılımını temel ilkeler arasında sayar (Madde 5). BEP toplantısına katılmayı ve programın bir örneğini istemeyi çekinmeden dile getirin.</p></details>
-  <details class="konu"><summary>4. Destek eğitim odası</summary><p>Destek eğitim odası, tam zamanlı kaynaştırma ya da bütünleştirme yoluyla eğitim gören öğrencilere ve özel yetenekli öğrencilere ihtiyaç duydukları alanlarda destek eğitim verilmesi için düzenlenen ortamdır (Madde 4). Çocuğunuz için uygun olup olmadığı BEP geliştirme biriminde konuşulur.</p></details>
+  <details class="konu" id="ram-1" open><summary>1. Önce sınıf öğretmeni ve rehberlik servisi</summary><p>Çoğu güçlük resmî bir sürece gerek kalmadan, öğretmenle tek bir hedefte anlaşarak ele alınabilir. Görüşmeye tek bir gözlem ve tek bir istekle gidin; bir hafta sonra birlikte bakmayı önerin. Okulun rehberlik servisi bu görüşmeye katılabilir ve sınıf içi düzenlemeler konusunda öğretmene destek olabilir.</p></details>
+  <details class="konu" id="ram-2"><summary>2. Rehberlik ve Araştırma Merkezi (RAM)</summary><p>Çocuğun eğitsel değerlendirmesi RAM’da yapılır. Yönetmeliğe göre ilk başvuruyu okul yönetimi, veli ya da 18 yaşından büyük bireyin kendisi RAM’a yapar (Madde 7); başvuru belgeleri arasında bireyin, velisinin ya da okul yönetiminin yazılı talebi sayılır (Madde 8) ve değerlendirme sürecinde velinin görüşü alınır (Madde 7).</p><p>DEHB tanısı tek başına belirli bir eğitim hizmetini kendiliğinden getirmez. Hangi desteğin uygun olduğuna RAM’daki eğitsel değerlendirme sonunda karar verilir. Başvurudan önce çocuğu izleyen hekimle ve okulun rehberlik servisiyle konuşmak, sürecin gerekli olup olmadığını anlamanıza yardım eder.</p></details>
+  <details class="konu" id="ram-3"><summary>3. Bireyselleştirilmiş Eğitim Programı (BEP)</summary><p>BEP, özel eğitim ihtiyacı olan öğrencinin gelişim özelliklerine, eğitim ihtiyaçlarına ve performansına göre hazırlanan, destek eğitim hizmetlerini de içeren programdır (Madde 4). İçeriğinde yıllık ve kısa dönemli amaçlar, destek eğitimin türü ve süresi, kullanılacak yöntemler ve ortam düzenlemeleri yer alır (Madde 20). Kaynaştırma ya da bütünleştirme yoluyla eğitim yapılan okullarda BEP geliştirme birimi kurulması zorunludur (Madde 22).</p><p>Yönetmelik, ailelerin özel eğitim sürecinin her aşamasına etkin katılımını temel ilkeler arasında sayar (Madde 5). BEP toplantısına katılmayı ve programın bir örneğini istemeyi çekinmeden dile getirin.</p></details>
+  <details class="konu" id="ram-4"><summary>4. Destek eğitim odası</summary><p>Destek eğitim odası, tam zamanlı kaynaştırma ya da bütünleştirme yoluyla eğitim gören öğrencilere ve özel yetenekli öğrencilere ihtiyaç duydukları alanlarda destek eğitim verilmesi için düzenlenen ortamdır (Madde 4). Çocuğunuz için uygun olup olmadığı BEP geliştirme biriminde konuşulur.</p></details>
   <details class="konu"><summary>Öğretmen görüşmesi için tek sayfalık hazırlık</summary><ol><li><strong>Bir güçlü yan:</strong> çocuğunuzun iyi yaptığı tek bir şey.</li><li><strong>Bir gözlem:</strong> yorum katmadan, ne zaman ve ne oluyor.</li><li><strong>Bir istek:</strong> bir hafta denenecek tek bir düzenleme.</li><li><strong>Bir gösterge:</strong> işe yarayıp yaramadığını neye bakarak anlayacaksınız.</li><li><strong>Bir tarih:</strong> yeniden ne zaman konuşacaksınız.</li></ol><div class="dugme-sira"><button class="btn" data-eylem="hazirlik">Bu listeyi kopyala</button></div></details>
   </div>
   <details class="konu kaynaklar"><summary>Kaynak</summary><ul><li>${KAYNAK.yonetmelik}</li></ul><p>Madde numaraları yönetmeliğin Aile ve Sosyal Hizmetler Bakanlığı sitesindeki metninden alınmıştır (Kasım 2026). Yönetmelik sonradan değişmiş olabilir; işlem yapmadan önce güncel metne ve RAM’a danışın.</p></details>`;
@@ -256,7 +305,7 @@ function gorAdimlarim() {
     const s = senaryolar.find((x) => x.id === k.senaryo);
     if (!s) return "";
     return `<article class="adim-satir"><span class="rozet${k.durum === "denendi" ? " tamam" : ""}">${k.durum === "denendi" ? "Denendi ✓" : "Denenecek"}</span><h3>${kac(s.baslik)}</h3><p>${kac(adimMetni(s, k.kip))}</p><p class="tarih">${kac(new Date(k.tarih).toLocaleDateString("tr-TR"))}</p><div class="dugme-sira kucuk"><button class="btn" data-eylem="degistir" data-id="${kac(k.id)}">${k.durum === "denendi" ? "Yeniden denenecek" : "Denedik ✓"}</button><button class="btn" data-senaryo="${s.id}">Duruma dön</button><button class="btn" data-eylem="sil" data-id="${kac(k.id)}">Kaldır</button></div></article>`;
-  }).join("")}</div><div class="dugme-sira"><button class="btn" data-eylem="disa">Adımlarımı kopyala</button><button class="btn" data-eylem="temizle">Hepsini sil</button></div>`;
+  }).join("")}</div><div class="dugme-sira"><button class="btn" data-eylem="yazdir">Haftalık kartı yazdır / PDF</button><button class="btn" data-eylem="disa">Adımlarımı kopyala</button><button class="btn" data-eylem="temizle">Hepsini sil</button></div>`;
 }
 
 /* ───────────── Prova: kısa, dallanan alıştırma ───────────── */
@@ -385,9 +434,18 @@ const HAZIRLIK = "Öğretmen görüşmesi hazırlığı\n1. Bir güçlü yan:\n2
 
 /* ───────────── Olaylar ───────────── */
 function tikla(e) {
-  const h = e.target.closest("[data-git],[data-gez],[data-senaryo],[data-yas],[data-kip],[data-secim],[data-prova],[data-eylem]");
+  const h = e.target.closest("[data-git],[data-gez],[data-senaryo],[data-yas],[data-kip],[data-secim],[data-prova],[data-eylem],[data-tema],[data-ram-ac]");
   if (!h) return;
   const d = h.dataset;
+  if (d.tema) return temaUygula(d.tema);
+  if (d.ramAc) {
+    const hedef = document.getElementById(d.ramAc);
+    if (hedef) {
+      hedef.open = true;
+      hedef.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return;
+  }
   if (d.senaryo) return senaryoAc(d.senaryo);
   if (d.git || d.gez) {
     kapat();
@@ -423,6 +481,16 @@ function tikla(e) {
       durum.prova = 0;
       durum.provaSecim = null;
       return provaCiz();
+    case "yazi": {
+      const i = YAZI_OLCEKLER.indexOf(Number(durum.yazi) || 1);
+      const sonraki = YAZI_OLCEKLER[(i + 1) % YAZI_OLCEKLER.length];
+      yaziUygula(sonraki);
+      bildir(`Yazı boyutu: %${Math.round(sonraki * 100)}`);
+      return;
+    }
+    case "yazdir":
+      window.print();
+      return;
     case "kapat":
       return kapat();
     case "gizlilik":
@@ -477,6 +545,9 @@ function tikla(e) {
 
 function baslat() {
   kayitli = kayitOku();
+  const trc = tercihOku();
+  temaUygula(trc.tema || "light");
+  yaziUygula(trc.yazi || 1);
   document.addEventListener("click", tikla);
   document.addEventListener("input", (e) => {
     if (e.target.id !== "ara") return;

@@ -16,8 +16,8 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="styles.css?v=3">
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <a class="atla" href="#ana">İçeriğe geç</a>
@@ -30,6 +30,14 @@
       <button type="button" data-gez="okul">Okul ve RAM</button>
       <button type="button" data-gez="adimlarim">Adımlarım</button>
     </nav>
+    <div class="ust-arac">
+      <div class="tema-grup" role="group" aria-label="Okuma teması">
+        <button type="button" data-tema="light" aria-pressed="true" title="Açık tema"><span aria-hidden="true">☀</span><span class="t-ad"> Açık</span></button>
+        <button type="button" data-tema="sepia" aria-pressed="false" title="Sepya tema"><span aria-hidden="true">◐</span><span class="t-ad"> Sepya</span></button>
+        <button type="button" data-tema="dark" aria-pressed="false" title="Koyu tema"><span aria-hidden="true">☾</span><span class="t-ad"> Koyu</span></button>
+      </div>
+      <button type="button" class="yazi-btn" id="yazi-btn" data-eylem="yazi" title="Yazı boyutu" aria-label="Yazı boyutu">Aa</button>
+    </div>
   </div>
 </header>
 <main id="ana" tabindex="-1"></main>
