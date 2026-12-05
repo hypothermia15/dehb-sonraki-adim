@@ -82,6 +82,23 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 /* Üst şerit */
 .ust-serit { background: color-mix(in srgb, var(--kart) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--cizgi); position: sticky; top: 0; z-index: 10; font-size: 15px; }
 .ust-ic { max-width: 920px; margin: 0 auto; padding: 9px 16px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.ust-geri {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cizgi);
+  background: var(--kart-2);
+  color: var(--metin);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ust-geri:hover { border-color: var(--mor); color: var(--mor); }
+@media (max-width: 600px) { .ust-geri .geri-ad { display: none; } }
 .marka { background: none; border: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; padding: 4px 2px; white-space: nowrap; flex-shrink: 0; }
 .marka b { color: var(--mor); }
 .isaret { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--mor-acik); color: var(--mor); font-weight: 700; flex-shrink: 0; font-size: 15px; }
