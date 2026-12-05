@@ -1,3 +1,6 @@
+> [!TIP]
+> **Canlı Uygulama (GitHub Pages):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 27 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler) *(12 Aralık 2026 itibarıyla [miracbarisusta.com](https://miracbarisusta.com/rehberler/)'da da yayında)*
+
 # DEHB'de Bir Sonraki Adım (Türkçe uyarlama)
 
 > Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe uyarlamasıdır (MIT). [Canlı sayfa](https://hypothermia15.github.io/dehb-sonraki-adim/). Uygulama Türkçe için yeniden yazıldı; neyin alındığı, çıkarıldığı ve eklendiği [UYARLAMA.md](UYARLAMA.md) dosyasındadır. Aşağıdaki metin özgün README'dir ve özgün sürümü anlatır; bu depoda artık bulunmayan dosyalara değinir.
