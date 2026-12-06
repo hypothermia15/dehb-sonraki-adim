@@ -6,11 +6,31 @@
 
 const DEPO = "dehb-adimlar-v1";
 const TERCIH_DEPO = "dehb-adim-tercih-v1";
+const OGRETMEN_DEPO = "dehb-ogretmen-kart-v1";
 const ADIM_SINIRI = 100;
 const TEMA_RENK = { light: "#faf8f5", sepia: "#f3ead9", dark: "#121118" };
 const YAZI_OLCEKLER = [1, 1.1, 1.2];
 const durum = { gorunum: "ana", yas: "hepsi", arama: "", senaryo: null, kip: "adim", secim: null, prova: 0, provaSecim: null, tema: "light", yazi: 1 };
 let kayitli = [];
+let ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+
+function ogrOku() {
+  try {
+    const v = JSON.parse(localStorage.getItem(OGRETMEN_DEPO) || "{}") || {};
+    return {
+      guclu: String(v.guclu || ""),
+      gozlem: String(v.gozlem || ""),
+      istek: String(v.istek || ""),
+      gosterge: String(v.gosterge || ""),
+      tarih: String(v.tarih || ""),
+    };
+  } catch {
+    return { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+  }
+}
+function ogrYaz() {
+  try { localStorage.setItem(OGRETMEN_DEPO, JSON.stringify(ogrNot)); } catch {}
+}
 
 function tercihOku() {
   try { return JSON.parse(localStorage.getItem(TERCIH_DEPO) || "{}") || {}; } catch { return {}; }
@@ -292,7 +312,17 @@ function gorOkul() {
   <details class="konu" id="ram-2"><summary>2. Rehberlik ve Araştırma Merkezi (RAM)</summary><p>Çocuğun eğitsel değerlendirmesi RAM’da yapılır. Yönetmeliğe göre ilk başvuruyu okul yönetimi, veli ya da 18 yaşından büyük bireyin kendisi RAM’a yapar (Madde 7); başvuru belgeleri arasında bireyin, velisinin ya da okul yönetiminin yazılı talebi sayılır (Madde 8) ve değerlendirme sürecinde velinin görüşü alınır (Madde 7).</p><p>DEHB tanısı tek başına belirli bir eğitim hizmetini kendiliğinden getirmez. Hangi desteğin uygun olduğuna RAM’daki eğitsel değerlendirme sonunda karar verilir. Başvurudan önce çocuğu izleyen hekimle ve okulun rehberlik servisiyle konuşmak, sürecin gerekli olup olmadığını anlamanıza yardım eder.</p></details>
   <details class="konu" id="ram-3"><summary>3. Bireyselleştirilmiş Eğitim Programı (BEP)</summary><p>BEP, özel eğitim ihtiyacı olan öğrencinin gelişim özelliklerine, eğitim ihtiyaçlarına ve performansına göre hazırlanan, destek eğitim hizmetlerini de içeren programdır (Madde 4). İçeriğinde yıllık ve kısa dönemli amaçlar, destek eğitimin türü ve süresi, kullanılacak yöntemler ve ortam düzenlemeleri yer alır (Madde 20). Kaynaştırma ya da bütünleştirme yoluyla eğitim yapılan okullarda BEP geliştirme birimi kurulması zorunludur (Madde 22).</p><p>Yönetmelik, ailelerin özel eğitim sürecinin her aşamasına etkin katılımını temel ilkeler arasında sayar (Madde 5). BEP toplantısına katılmayı ve programın bir örneğini istemeyi çekinmeden dile getirin.</p></details>
   <details class="konu" id="ram-4"><summary>4. Destek eğitim odası</summary><p>Destek eğitim odası, tam zamanlı kaynaştırma ya da bütünleştirme yoluyla eğitim gören öğrencilere ve özel yetenekli öğrencilere ihtiyaç duydukları alanlarda destek eğitim verilmesi için düzenlenen ortamdır (Madde 4). Çocuğunuz için uygun olup olmadığı BEP geliştirme biriminde konuşulur.</p></details>
-  <details class="konu"><summary>Öğretmen görüşmesi için tek sayfalık hazırlık</summary><ol><li><strong>Bir güçlü yan:</strong> çocuğunuzun iyi yaptığı tek bir şey.</li><li><strong>Bir gözlem:</strong> yorum katmadan, ne zaman ve ne oluyor.</li><li><strong>Bir istek:</strong> bir hafta denenecek tek bir düzenleme.</li><li><strong>Bir gösterge:</strong> işe yarayıp yaramadığını neye bakarak anlayacaksınız.</li><li><strong>Bir tarih:</strong> yeniden ne zaman konuşacaksınız.</li></ol><div class="dugme-sira"><button class="btn" data-eylem="hazirlik">Bu listeyi kopyala</button></div></details>
+  <details class="konu ogr-kart-detay" open><summary>✍️ Öğretmen görüşmesi için doldurulabilir tek sayfalık hazırlık kartı</summary>
+    <p class="kucuk">Çocuğun adını veya kimlik bilgisini yazmanız gerekmez; notlarınız yalnızca bu tarayıcıda kalır.</p>
+    <div class="ogr-form">
+      <label><strong>1. Bir güçlü yan</strong><span>Çocuğun sınıfta veya evde iyi yaptığı tek bir şey</span><input type="text" data-ogr="guclu" value="${kac(ogrNot.guclu)}" placeholder="Ör. Merak ettiği konularda yaratıcı sorular soruyor"></label>
+      <label><strong>2. Yorumsuz bir gözlem</strong><span>Suçlamadan, ne zaman ve ne oluyor?</span><input type="text" data-ogr="gozlem" value="${kac(ogrNot.gozlem)}" placeholder="Ör. Teneffüs dönüşü ilk 5 dakikada defteri açmakta zorlanıyor"></label>
+      <label><strong>3. Bir haftalık tek istek</strong><span>Birlikte denenecek küçük ve net bir sınıf içi düzenleme</span><input type="text" data-ogr="istek" value="${kac(ogrNot.istek)}" placeholder="Ör. Ders başında sırasına dokunup ilk soruyu işaret etmek"></label>
+      <label><strong>4. Başarı göstergesi</strong><span>İşe yaradığını neye bakarak anlayacağız?</span><input type="text" data-ogr="gosterge" value="${kac(ogrNot.gosterge)}" placeholder="Ör. Haftanın 3 günü ilk 5 dakikada kalemi eline alması"></label>
+      <label><strong>5. Yeniden konuşma tarihi</strong><span>Kısa geri bildirim zamanı</span><input type="text" data-ogr="tarih" value="${kac(ogrNot.tarih)}" placeholder="Ör. Önümüzdeki Cuma kısa telefon / mesaj"></label>
+    </div>
+    <div class="dugme-sira"><button class="btn ana" data-eylem="hazirlik">📋 Görüşme notunu kopyala</button><button class="btn" data-eylem="yazdir">🖨️ Kartı yazdır / PDF</button><button class="btn" data-eylem="ogrTemizle">Temizle</button></div>
+  </details>
   </div>
   <details class="konu kaynaklar"><summary>Kaynak</summary><ul><li>${KAYNAK.yonetmelik}</li></ul><p>Madde numaraları yönetmeliğin Aile ve Sosyal Hizmetler Bakanlığı sitesindeki metninden alınmıştır (Kasım 2026). Yönetmelik sonradan değişmiş olabilir; işlem yapmadan önce güncel metne ve RAM’a danışın.</p></details>`;
 }
@@ -509,8 +539,23 @@ function tikla(e) {
       return s && kopyala(s.cumle, "Söz kopyalandı");
     case "ozet":
       return s && kopyala(ozetMetni(s), "Özet kopyalandı; paylaşmadan önce düzenleyin");
-    case "hazirlik":
-      return kopyala(HAZIRLIK, "Liste kopyalandı");
+    case "hazirlik": {
+      const metin = [
+        "Öğretmen Görüşmesi Hazırlık Kartı",
+        `1. Bir güçlü yan: ${ogrNot.guclu || "(belirtilmedi)"}`,
+        `2. Bir gözlem (yorumsuz): ${ogrNot.gozlem || "(belirtilmedi)"}`,
+        `3. Bir istek (1 haftalık tek düzenleme): ${ogrNot.istek || "(belirtilmedi)"}`,
+        `4. Bir gösterge (işe yaradığını nasıl anlayacağız): ${ogrNot.gosterge || "(belirtilmedi)"}`,
+        `5. Yeniden konuşma tarihi: ${ogrNot.tarih || "(belirtilmedi)"}`,
+      ].join("\n");
+      return kopyala(metin, "Öğretmen görüşme notu panoya kopyalandı");
+    }
+    case "ogrTemizle":
+      ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+      ogrYaz();
+      ciz(false);
+      bildir("Görüşme kartı temizlendi");
+      return;
     case "degistir": {
       const yeniListe = kayitli.map(k => k.id === d.id
         ? { ...k, durum: k.durum === "denendi" ? "denenecek" : "denendi" }
@@ -545,6 +590,14 @@ function tikla(e) {
 
 function baslat() {
   kayitli = kayitOku();
+  ogrNot = ogrOku();
+  document.addEventListener("input", (e) => {
+    const k = e.target && e.target.dataset && e.target.dataset.ogr;
+    if (k && Object.prototype.hasOwnProperty.call(ogrNot, k)) {
+      ogrNot[k] = e.target.value;
+      ogrYaz();
+    }
+  });
   const trc = tercihOku();
   temaUygula(trc.tema || "light");
   yaziUygula(trc.yazi || 1);

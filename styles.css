@@ -280,6 +280,11 @@ h3 { font-size: 1.02rem; margin: 0 0 8px; }
 @media print {
   .ust-serit, .alt-gezinme, .geri, .dugme-sira, .soru-kutu, .acil, .alt-bilgi, #bildirim { display: none !important; }
   body { background: #fff; color: #000; padding: 0; }
-  .detay article, .adim-satir, .adim-kutu { border: 1.5px solid #222; box-shadow: none; break-inside: avoid; }
+  .detay article, .adim-satir, .adim-kutu, .ogr-kart-detay { border: 1.5px solid #222; box-shadow: none; break-inside: avoid; }
 }
+.ogr-form { display: grid; gap: 10px; margin: 10px 0 12px; }
+.ogr-form label { display: grid; gap: 3px; font-size: .92rem; }
+.ogr-form label span { font-size: .8rem; color: var(--soluk); }
+.ogr-form input { font: inherit; font-size: max(16px, .92rem); padding: 9px 11px; border-radius: 10px; border: 1px solid var(--cizgi); background: var(--zemin); color: var(--metin); width: 100%; }
+.ogr-form input:focus { outline: 2px solid var(--mor, #5b4bb7); border-color: transparent; }
 .taslak { margin: 0; padding: 6px 16px; background: #fdf1e2; color: #4a2a08; border-bottom: 1px solid #f0d3ad; font-size: .82rem; text-align: center; }
