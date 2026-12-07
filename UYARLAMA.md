@@ -49,4 +49,4 @@ Sekiz durumdaki tek tek adımlar ayrı ayrı sınanmış tedaviler değildir; da
 
 ## 7 Aralık 2026 Ek Güncellemesi
 
-- **Veri kaydetmeme:** Öğretmen görüşme kartı (`dehb-ogretmen-kart-v1`) ve seçilen adımların (`dehb-adimlar-v1`) `localStorage` kaydı kaldırılarak yalnızca açık oturum belleğinde çalışan yapıya geçildi; `sw.js` (`v5`) ve `CITATION.cff` eklendi.
+- **Veri kaydetmeme & İlk ekran pusulası:** Öğretmen görüşme kartı (`dehb-ogretmen-kart-v1`) ve seçilen adımların (`dehb-adimlar-v1`) `localStorage` kaydı kaldırılarak yalnızca açık oturum belleğinde çalışan yapıya geçildi; `Adımlarım` sekmesindeki gizlilik metni eşitlendi, ilk ekrana *"Bu ne · Kimin için · Nasıl kullanılır ve sınırlar"* pusulası, `sw.js` (`v6`) ve `CITATION.cff` eklendi.

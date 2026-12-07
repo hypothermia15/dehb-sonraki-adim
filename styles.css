@@ -20,6 +20,32 @@
   --yazi-olcek: 1;
   color-scheme: light;
 }
+.ilk-pusula {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin: 12px 0 14px;
+}
+.pusula-kart {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 11px;
+  padding: 8px 11px;
+  font-size: 0.85rem;
+  line-height: 1.44;
+  color: var(--metin);
+}
+.pusula-kart b {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mor);
+  margin-bottom: 2px;
+}
+@media (max-width: 680px) {
+  .ust-geri, .tema-grup button, .yazi-btn, .cip, .durum-nokta { min-height: 42px; }
+}
 :root[data-tema="sepia"] {
   --zemin: #f3ead9;
   --kart: #fbf6eb;

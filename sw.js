@@ -1,10 +1,10 @@
 'use strict';
-const CACHE = 'dehb-sonraki-adim-v5';
+const CACHE = 'dehb-sonraki-adim-v6';
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./app.js?v=5",
+  "./styles.css?v=5",
+  "./app.js?v=6",
   "./favicon.svg",
   "./manifest.webmanifest",
   "./assets/img/kapak-levha.jpg"
