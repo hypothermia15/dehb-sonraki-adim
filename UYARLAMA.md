@@ -46,3 +46,7 @@ Durum metinleri özgün eserin İngilizce yüzünden çevrildi; Türkçede anla�
 ## Sınırlar
 
 Sekiz durumdaki tek tek adımlar ayrı ayrı sınanmış tedaviler değildir; davranışsal ebeveyn eğitimi programlarında kullanılan genel ilkelere dayanır. Sayfa tanı koymaz, tedavi önermez, hekim muayenesinin yerini tutmaz.
+
+## 7 Aralık 2026 Ek Güncellemesi
+
+- **Veri kaydetmeme:** Öğretmen görüşme kartı (`dehb-ogretmen-kart-v1`) ve seçilen adımların (`dehb-adimlar-v1`) `localStorage` kaydı kaldırılarak yalnızca açık oturum belleğinde çalışan yapıya geçildi; `sw.js` (`v5`) ve `CITATION.cff` eklendi.

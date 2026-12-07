@@ -2,7 +2,7 @@
 /* DEHB'de Bir Sonraki Adım — ebeveynler için durum rehberi.
    Özgün eser: How to ADHD (Parent Pilot), Danya Dotan (2026), MIT lisansı.
    Türkçe uyarlama: Doç. Dr. Miraç Barış Usta. Değişiklikler UYARLAMA.md dosyasında.
-   Kaydedilen adımlar yalnızca bu tarayıcıda durur; hiçbir veri gönderilmez. */
+   Veri kaydetmeme: Çocukla ilgili notlar veya seçilen adımlar tarayıcıya kaydedilmez (yalnızca bellek içi çalışır). */
 
 const DEPO = "dehb-adimlar-v1";
 const TERCIH_DEPO = "dehb-adim-tercih-v1";
@@ -15,21 +15,11 @@ let kayitli = [];
 let ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
 
 function ogrOku() {
-  try {
-    const v = JSON.parse(localStorage.getItem(OGRETMEN_DEPO) || "{}") || {};
-    return {
-      guclu: String(v.guclu || ""),
-      gozlem: String(v.gozlem || ""),
-      istek: String(v.istek || ""),
-      gosterge: String(v.gosterge || ""),
-      tarih: String(v.tarih || ""),
-    };
-  } catch {
-    return { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
-  }
+  try { localStorage.removeItem(OGRETMEN_DEPO); } catch {}
+  return { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
 }
 function ogrYaz() {
-  try { localStorage.setItem(OGRETMEN_DEPO, JSON.stringify(ogrNot)); } catch {}
+  // Veri kaydetmeme ilkesi: öğretmen görüşme kartı notları yalnızca bellek içinde tutulur.
 }
 
 function tercihOku() {
@@ -65,22 +55,12 @@ function kac(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 function kayitOku() {
-  try {
-    const v = JSON.parse(localStorage.getItem(DEPO) || "[]");
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.id === "string" && typeof x.senaryo === "string").slice(0, ADIM_SINIRI) : [];
-  } catch {
-    return [];
-  }
+  try { localStorage.removeItem(DEPO); } catch {}
+  return [];
 }
 function kayitYaz(yeniListe) {
-  try {
-    localStorage.setItem(DEPO, JSON.stringify(yeniListe));
-    kayitli = yeniListe;
-    return true;
-  } catch {
-    bildir("Değişiklik kaydedilemedi. Yeniden deneyebilirsiniz.");
-    return false;
-  }
+  kayitli = Array.isArray(yeniListe) ? yeniListe.slice(0, ADIM_SINIRI) : [];
+  return true;
 }
 
 /* ───────────── Durumlar ─────────────
@@ -352,7 +332,7 @@ function provaGovde() {
 }
 
 function gizlilikGovde() {
-  return `<h3>Denetim sizde</h3><p>Hesap gerekmez. Kaydettiğiniz adımlar yalnızca bu tarayıcıda (localStorage) durur. Hiçbir içerik bir sunucuya, yapay zekâ modeline, e-postaya ya da istatistik hizmetine gönderilmez. Paylaşım yalnızca siz genel bir özeti kopyalamayı seçtiğinizde olur.</p><p>Çocuğun adını, kimliğini belli edecek bilgileri ya da sağlık ayrıntılarını yazmanız gerekmez. Bu tarayıcıya erişen herkes kaydedilen adımları görebilir. Site verilerini temizlemek onları siler.</p><h3>Ne zaman başka yerden yardım</h3><p>Bu sayfa eğitim amaçlı, uygulamaya dönük bir içeriktir. Tanı, terapi ya da hekim muayenesi yerine geçmez. Buradaki bilgilerden tanı çıkarmayın. Can güvenliği tehlikesinde 112’yi arayın. İhmal, istismar ya da şiddet kuşkusunda ALO 183’e başvurabilirsiniz. Süren ve ağır bir sıkıntıda bir çocuk ve ergen ruh sağlığı uzmanına başvurun.</p>`;
+  return `<h3>Denetim sizde · Veri kaydetmeme</h3><p>Hesap gerekmez. Seçtiğiniz adımlar ve doldurduğunuz öğretmen görüşme kartı <strong>tarayıcıya kalıcı olarak kaydedilmez</strong>; yalnızca açık oturum boyunca bellekte tutulur ve sayfa kapatıldığında veya yenilendiğinde sıfırlanır. Hiçbir içerik bir sunucuya, yapay zekâ modeline, e-postaya ya da istatistik hizmetine gönderilmez.</p><p>Paylaşım yalnızca siz özeti panoya kopyalamayı veya yazdırmayı seçtiğinizde olur. Çocuğun adını, kimliğini belli edecek bilgileri ya da sağlık ayrıntılarını yazmanız gerekmez.</p><h3>Ne zaman başka yerden yardım</h3><p>Bu sayfa eğitim amaçlı, uygulamaya dönük bir içeriktir. Tanı, terapi ya da hekim muayenesi yerine geçmez. Buradaki bilgilerden tanı çıkarmayın. Can güvenliği tehlikesinde 112’yi arayın. İhmal, istismar ya da şiddet kuşkusunda ALO 183’e başvurabilirsiniz. Süren ve ağır bir sıkıntıda bir çocuk ve ergen ruh sağlığı uzmanına başvurun.</p>`;
 }
 
 /* ───────────── Çizim ve gezinme ───────────── */

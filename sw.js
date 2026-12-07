@@ -1,13 +1,13 @@
 'use strict';
-const CACHE = 'dehb-sonraki-adim-v4';
+const CACHE = 'dehb-sonraki-adim-v5';
 const CORE = [
   "./",
   "./index.html",
   "./styles.css?v=4",
-  "./app.js?v=4",
+  "./app.js?v=5",
   "./favicon.svg",
   "./manifest.webmanifest",
-  "./assets/img/kapak-levha.jpg?v=2"
+  "./assets/img/kapak-levha.jpg"
 ];
 
 self.addEventListener('install', event => {
@@ -29,7 +29,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then(resp => {

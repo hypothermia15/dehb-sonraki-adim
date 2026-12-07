@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "DEHB'de Bir Sonraki Adım: Ebeveyn ve Okul Durum Rehberi (Türkçe Uyarlama)"
+message: "Bu eğitim kaynağını ders, seminer veya akademik çalışmalarda kullanırsanız lütfen özgün eseri ve Türkçe uyarlamayı aşağıdaki bilgilerle kaynak gösteriniz."
+type: software
+authors:
+  - given-names: "Miraç Barış"
+    family-names: "Usta"
+    orcid: "https://orcid.org/0000-0002-1573-3165"
+    affiliation: "Ondokuz Mayıs Üniversitesi Tıp Fakültesi, Çocuk ve Ergen Ruh Sağlığı ve Hastalıkları Anabilim Dalı"
+  - given-names: "Danya"
+    family-names: "Dotan"
+repository-code: "https://github.com/hypothermia15/dehb-sonraki-adim"
+url: "https://hypothermia15.github.io/dehb-sonraki-adim/"
+license: MIT
+version: "5.0.0"
+date-released: "2026-12-07"
+keywords:
+  - adhd
+  - parent-training
+  - psychoeducation
+  - school-support
+  - child-and-adolescent-psychiatry
