@@ -1,9 +1,20 @@
 > [!TIP]
 > **Canlı Uygulama (GitHub Pages):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 27 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler) *(12 Aralık 2026 itibarıyla [miracbarisusta.com](https://miracbarisusta.com/rehberler/)'da da yayında)*
 
-# DEHB'de Bir Sonraki Adım (Türkçe uyarlama)
+# DEHB'de Bir Sonraki Adım (Türkçe Uyarlama)
 
-> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe uyarlamasıdır (MIT). [Canlı sayfa](https://hypothermia15.github.io/dehb-sonraki-adim/). Uygulama Türkçe için yeniden yazıldı; neyin alındığı, çıkarıldığı ve eklendiği [UYARLAMA.md](UYARLAMA.md) dosyasındadır. Aşağıdaki metin özgün README'dir ve özgün sürümü anlatır; bu depoda artık bulunmayan dosyalara değinir.
+[![DEHB'de Bir Sonraki Adım Önizleme](og-image.png)](https://hypothermia15.github.io/dehb-sonraki-adim/)
+
+> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe ve Türkiye okul/klinik bağlamına uyarlamasıdır (MIT). **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve uyarlamaların ayrıntısı: [UYARLAMA.md](UYARLAMA.md).
+
+## Türkçe Uyarlamada Neler Var?
+
+- **8 Gündelik Kriz ve Geçiş Durumu:** Sabah evden çıkış, ödev masası, ekran kapatma, öfke patlaması, uyku saati, kardeş çatışması, okuldan gelen şikâyet ve ilaç/rutin aksaması için yargısız **"şimdi yapılabilecek tek küçük adım + daha da küçük adım + alternatif"**.
+- **Türkiye Okul, Rehberlik, RAM ve ÇÖZGER Yolu:** Okul rehberlik servisi, Sınıf İçi Uyarlama / BEP ve RAM süreçleri için adım adım ebeveyn kılavuzu.
+- **Doldurulabilir Öğretmen Görüşme Kartı & Yazdırılabilir Haftalık Kart:** Öğretmenle paylaşmak üzere çocuğun güçlü yönlerini, zorlandığı geçiş anlarını ve işe yarayan sınıf ipuçlarını tek sayfada özetleyen yazdırılabilir kartlar.
+- **%100 Tarayıcı İçi Gizlilik & Çevrimdışı PWA:** Hesap, sunucu veya bulut kaydı yoktur; seçilen adımlar yalnızca kullanıcının kendi cihazında (`localStorage`) tutulur ve çevrimdışı çalışır.
+
+> *Aşağıdaki bölüm özgün İngilizce deponun README metnini korur.*
 
 ---
 
