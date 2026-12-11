@@ -50,3 +50,15 @@ Sekiz durumdaki tek tek adımlar ayrı ayrı sınanmış tedaviler değildir; da
 ## 7 Aralık 2026 Ek Güncellemesi
 
 - **Veri kaydetmeme & İlk ekran pusulası:** Öğretmen görüşme kartı (`dehb-ogretmen-kart-v1`) ve seçilen adımların (`dehb-adimlar-v1`) `localStorage` kaydı kaldırılarak yalnızca açık oturum belleğinde çalışan yapıya geçildi; `Adımlarım` sekmesindeki gizlilik metni eşitlendi, ilk ekrana *"Bu ne · Kimin için · Nasıl kullanılır ve sınırlar"* pusulası, `sw.js` (`v6`) ve `CITATION.cff` eklendi.
+
+## 11 Aralık 2026 Atlas Genişletme Güncellemesi (v3.0)
+
+- **Ruhsal Gelişim Atlası editoryal mimarisi:** Özgün Danya Dotan (MIT) 8 durumu, 3 kipli adım kutusu, tek soru özelleştirmesi, konuşma provası ve telif/lisans bildirimleri eksiksiz korunarak arayüz 9 görünümlü bir **Ebeveyn ve Okul Eylem Atlası**na dönüştürüldü (`Kapak`, `Durumlar (12)`, `Yaş (5)`, `Günlük Çizelge`, `Prova (6)`, `Anla`, `Okul & RAM`, `Kaynakça (22)`, `Adımlarım`) ve `/` / `Ctrl+K` anlık atlas içi arama modalı eklendi.
+- **`Ek 2026` etiketiyle eklenen Türkçe klinik modüller (Doç. Dr. Miraç Barış Usta):**
+  - **4 yeni gündelik klinik durum:** *Uyku saati gelince gece uzuyor*, *İlaç etki sonu zor geçiyor ya da içmek istemiyor*, *Kardeş kavgası ve dürtüsel tepkiler* ve *Sessiz dalgınlık ve ‘içsel yük’ (özellikle kızlarda)*; tüm 12 duruma *DEHB Beyni Merceğinden* ve *Ne İşe Yarar / Neyi Artırır?* karşılaştırma panelleri eklendi.
+  - **Yaşa Göre DEHB Gelişim Ekseni (4–18 yaş):** 5 yaş dönemi (`4–6`, `7–9`, `10–12`, `13–15`, `16–18`) boyunca ev/okul/akran görünümü, kızlarda sessiz işaretler, beyin/uyku olgunlaşması, kılavuz basamakları ve kırmızı bayraklar.
+  - **24 Saatlik Günlük Ritim & Sürtünme Çizelgesi:** 7 zaman diliminde sürtünme düzeyi, sık tetikleyici, önleyici düzenleme ve anlık adım (yazdırılabilir).
+  - **6 Dallanan Konuşma Provası:** Özgün *Ödev başlamıyor* provası korunarak 5 yeni klinik prova eklendi (*Ekran kapatma*, *Sabah evden çıkış*, *Öğretmenden gergin mesaj*, *Ergenin kapıyı kapatması*, *Kriz sonrası onarım*).
+  - **Anla & Türkiye Okul/RAM Genişletmesi:** Doğru bilinen 8 yanlış, sık eşlik eden 6 durum, 4 etkileşimli okul yolu senaryosu, ÇÖZGER (RG 30692) · MEB RAM (RG 30471) · Okul BEP karşılaştırma kartları ve 12 maliyetsiz sınıf içi uyarlama.
+- **Kaynak doğrulama (5 → 22 PubMed-Doğrulanmış DOI):** Önceki 5 köşe taşı kaynağın (Daley 2014, Daley 2018, Evans 2018, Wolraich 2019, Faraone 2021) yanında 17 yeni makalenin (2019–2026; tamamı `<= 7 Aralık 2026` yayım tarihli) başlık, yazar, dergi, PMID ve DOI künyeleri 11 Aralık 2026'da NCBI PubMed E-utilities üzerinden doğrulandı.
+- **Veri kaydetmeme güvencesi:** `app.js` başlatmada eski `dehb-adimlar-v1` ve `dehb-ogretmen-kart-v1` anahtarlarını temizler; `localStorage` yalnızca `dehb-adim-tercih-v1` (tema + yazı boyutu) saklar. Satır içi `<script>` kaldırılarak Service Worker (`dehb-sonraki-adim-v7`) doğrudan `app.js` içinden kaydedilir.

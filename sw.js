@@ -1,13 +1,15 @@
 'use strict';
-const CACHE = 'dehb-sonraki-adim-v6';
+const CACHE = 'dehb-sonraki-adim-v7';
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=5",
-  "./app.js?v=6",
+  "./styles.css?v=7",
+  "./data.js?v=7",
+  "./app.js?v=7",
+  "./telif-koruma.js",
   "./favicon.svg",
   "./manifest.webmanifest",
-  "./assets/img/kapak-levha.jpg"
+  "./assets/img/kapak-levha.jpg?v=2"
 ];
 
 self.addEventListener('install', event => {

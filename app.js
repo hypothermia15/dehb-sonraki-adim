@@ -1,609 +1,1216 @@
 "use strict";
-/* DEHB'de Bir Sonraki Adım — ebeveynler için durum rehberi.
+/* DEHB'de Bir Sonraki Adım — Ebeveyn ve Okul Eylem Atlası (v3.0)
    Özgün eser: How to ADHD (Parent Pilot), Danya Dotan (2026), MIT lisansı.
-   Türkçe uyarlama: Doç. Dr. Miraç Barış Usta. Değişiklikler UYARLAMA.md dosyasında.
-   Veri kaydetmeme: Çocukla ilgili notlar veya seçilen adımlar tarayıcıya kaydedilmez (yalnızca bellek içi çalışır). */
+   Türkçe Atlas Uyarlama ve Genişletme: Doç. Dr. Miraç Barış Usta (OMÜ ÇRS AD).
+   Gizlilik ilkesi: Seçilen adımlar ve öğretmen görüşme kartı notları YALNIZCA açık oturum
+   belleğinde tutulur; tarayıcı depolamasına (localStorage) hiçbir kişisel/klinik veri yazılmaz. */
 
-const DEPO = "dehb-adimlar-v1";
-const TERCIH_DEPO = "dehb-adim-tercih-v1";
-const OGRETMEN_DEPO = "dehb-ogretmen-kart-v1";
-const ADIM_SINIRI = 100;
-const TEMA_RENK = { light: "#faf8f5", sepia: "#f3ead9", dark: "#121118" };
-const YAZI_OLCEKLER = [1, 1.1, 1.2];
-const durum = { gorunum: "ana", yas: "hepsi", arama: "", senaryo: null, kip: "adim", secim: null, prova: 0, provaSecim: null, tema: "light", yazi: 1 };
-let kayitli = [];
-let ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+(function () {
+  const A = window.DEHB_ATLAS;
+  if (!A) return;
 
-function ogrOku() {
-  try { localStorage.removeItem(OGRETMEN_DEPO); } catch {}
-  return { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
-}
-function ogrYaz() {
-  // Veri kaydetmeme ilkesi: öğretmen görüşme kartı notları yalnızca bellek içinde tutulur.
-}
+  const TERCIH_DEPO = "dehb-adim-tercih-v1";
+  const LEGACY_KEYS = ["dehb-adimlar-v1", "dehb-ogretmen-kart-v1"];
+  const TEMA_RENK = { light: "#ffffff", sepia: "#f4ecdc", dark: "#0e1520" };
+  const ADIM_SINIRI = 60;
 
-function tercihOku() {
-  try { return JSON.parse(localStorage.getItem(TERCIH_DEPO) || "{}") || {}; } catch { return {}; }
-}
-function tercihYaz() {
-  try { localStorage.setItem(TERCIH_DEPO, JSON.stringify({ tema: durum.tema, yazi: durum.yazi })); } catch {}
-}
-function temaUygula(t) {
-  const sec = t === "dark" || t === "sepia" ? t : "light";
-  durum.tema = sec;
-  document.documentElement.setAttribute("data-tema", sec);
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", TEMA_RENK[sec]);
-  for (const b of document.querySelectorAll("[data-tema]")) {
-    b.setAttribute("aria-pressed", b.dataset.tema === sec ? "true" : "false");
+  const PAPER_MAP = Object.fromEntries(A.kaynaklar.map((k) => [k.id, k]));
+
+  const state = {
+    view: "kapak",
+    durumId: A.senaryolar[0].id,
+    durumYas: "hepsi",
+    durumAlan: "hepsi",
+    durumAra: "",
+    kip: "adim",
+    soruSecim: null,
+    yasId: A.yasDonemleri[1].id,
+    provaId: A.provalar[0].id,
+    provaSecim: null,
+    provaAdim: 0,
+    okulSenaryoId: A.okulSenaryolari[0].id,
+    kaynakTema: "hepsi",
+    kaynakSira: "yeni",
+    kaynakAra: "",
+    tema: "light",
+    fs: "m"
+  };
+
+  // Yalnızca bellek içi oturum verileri (sayfa kapanınca sıfırlanır)
+  let adimlarim = [];
+  let ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
-  tercihYaz();
-}
-function yaziUygula(olcek) {
-  const v = YAZI_OLCEKLER.includes(Number(olcek)) ? Number(olcek) : 1;
-  durum.yazi = v;
-  document.documentElement.style.setProperty("--yazi-olcek", String(v));
-  const btn = document.getElementById("yazi-btn");
-  if (btn) {
-    btn.classList.toggle("olcekli", v > 1);
-    btn.title = `Yazı boyutu: %${Math.round(v * 100)}`;
+
+  function norm(s) {
+    return String(s || "").toLocaleLowerCase("tr-TR");
   }
-  tercihYaz();
-}
 
-function kac(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-function kayitOku() {
-  try { localStorage.removeItem(DEPO); } catch {}
-  return [];
-}
-function kayitYaz(yeniListe) {
-  kayitli = Array.isArray(yeniListe) ? yeniListe.slice(0, ADIM_SINIRI) : [];
-  return true;
-}
-
-/* ───────────── Durumlar ─────────────
-   adim: denenecek tek şey · kucuk: daha küçük hâli · baska: başka bir yol · cumle: kullanılabilecek söz
-   soru/yanit: adımı kişiselleştiren tek soru · uyari: ne zaman başka yardım gerekir */
-const senaryolar = [
-  {
-    id: "sabah", yas: "5-9", simge: "☀️",
-    baslik: "Sabahlar kavgayla başlıyor",
-    ozet: "Vakit daralınca her küçük geçiş bir çekişmeye dönüyor.",
-    neden: "Geçişler ve art arda gelen yönergeler, başlamayı gözünde büyütebilir. Sabah, bu ikisinin en yoğun olduğu saattir.",
-    adim: "Tek bir iş seçin: ayakkabıyı giymek. Yanına oturun ve birlikte başlamayı önerin.",
-    kucuk: "Bir ayakkabıyı kapının yanına koyun. Şimdilik bu kadarı yeter.",
-    baska: "İki seçenek sunun: önce sağ ayakkabı mı, sol mu?",
-    cumle: "“Başlamak zor görünüyor. Yalnızca bir ayakkabıyı giyelim, ben buradayım.”",
-    soru: ["Vakit dar", "Acelemiz olmayan günlerde de oluyor"],
-    yanit: [
-      "Bu sabahlık beklentilerden birini bırakın ve sesinizi sakin tutun. Geç kalınan bir sabah, öğretme zamanı değildir.",
-      "Sakin bir saatte “tek iş seçme”yi birlikte prova edin. Sabah düzenini resimli bir sıraya dökmek yardımcı olabilir.",
-    ],
-    uyari: "Sıkıntı çok yoğunsa ya da okula gitmeme haftalardır sürüyorsa okulun rehberlik servisiyle ve çocuğu izleyen uzmanla görüşün.",
-  },
-  {
-    id: "odev", yas: "10-13", simge: "✏️",
-    baslik: "Ödev bir türlü başlamıyor",
-    ozet: "Defter açık, zaman geçiyor, ilk adım gelmiyor.",
-    neden: "Bir işe başlamak, işi sürdürmekten daha çok destek isteyebilir. “Yapamıyor” ile “başlayamıyor” aynı şey değildir.",
-    adim: "Masaya tek bir sayfa koyun ve başlanacak tek bir soruyu birlikte seçin.",
-    kucuk: "Defterin doğru sayfasını açın. Henüz yanıtlamak gerekmiyor.",
-    baska: "Sorun: “Soruyu birlikte mi okuyalım, yoksa ben mi sesli okuyayım?”",
-    cumle: "“Hepsini şimdi bitirmek zorunda değiliz. Yalnızca nereden başlayacağımızı seçiyoruz.”",
-    soru: ["Başlamak zor", "Sürdürmek zor"],
-    yanit: [
-      "Sonuç beklemeden 90 saniyelik sabit bir başlangıç düzeni deneyin: masa, kalem, tek soru.",
-      "Kısa bir çalışma aralığı ve önceden kararlaştırılmış bir mola kullanın. Molanın ne zaman biteceği baştan belli olsun.",
-    ],
-    uyari: "Ödev kavgası haftalardır her akşam sürüyorsa ya da okul başarısı belirgin düşüyorsa sınıf öğretmeniyle ve çocuğu izleyen hekimle görüşün.",
-  },
-  {
-    id: "ekran", yas: "14-18", simge: "📱",
-    baslik: "Ekran kapanınca tartışma başlıyor",
-    ozet: "Telefondan başka bir işe geçiş herkesi geriyor.",
-    neden: "Keyif veren bir etkinlik birden kesilince direnç güçlü olabilir. Tartışmayı çoğu zaman kesilme biçimi çıkarır.",
-    adim: "Sakin bir anda, bir sonraki geçiş için ortak bir işaret kararlaştırın.",
-    kucuk: "Bitirmeden önce nasıl bir uyarının işine yarayacağını sorun. Önce dinleyin.",
-    baska: "Doğal bir durma noktasında anlaşın: videonun, bölümün ya da şarkının sonu.",
-    cumle: "“Kapatmanın seni hazırlıksız yakalamasını istemiyorum. Nasıl bitireceğimizi birlikte kararlaştıralım.”",
-    soru: ["Zaten bir anlaşmamız var", "Hiç anlaşmamız yok"],
-    yanit: [
-      "Anlaşmayı tartışma bittikten sonra, sakin bir zamanda yeniden konuşun. İşlemeyen maddeyi birlikte değiştirin.",
-      "Sınır koymadan önce ihtiyaçları ve beklentileri konuşun: o neye ihtiyaç duyuyor, siz neye?",
-    ],
-  },
-  {
-    id: "tasma", yas: "hepsi", simge: "🌧️",
-    baslik: "Duygusal taşma",
-    ozet: "Sesler yükseliyor, an herkese fazla geliyor.",
-    neden: "Taşma sırasında açıklamaları ve istekleri işlemek zorlaşır. O anda öğretilen şey akılda kalmaz.",
-    adim: "Sözü ve gürültüyü azaltın. Herkesin güvende olduğundan emin olun ve sakin biçimde yanında kalın.",
-    kucuk: "On saniye boyunca açıklamayı bırakın. Nefes alın ve güvenliği gözden geçirin.",
-    baska: "Soru sormadan sessiz bir yer ya da sakin bir eşlik önerin.",
-    cumle: "“Buradayım. Biraz kolaylaşınca konuşuruz.”",
-    soru: ["Herkes güvende", "Yaralanma tehlikesi var"],
-    yanit: [
-      "Şimdi az söz kullanın. Olanları sakinleşince konuşup onarın.",
-      "Biri o anda tehlikedeyse 112’yi arayın. Bu sayfaya güvenerek beklemeyin.",
-    ],
-    uyari: "Çocuğun kendine ya da başkasına zarar verme tehlikesi varsa 112 Acil Çağrı Merkezi’ni arayın.",
-  },
-  {
-    id: "ogretmen", yas: "hepsi", simge: "🏫",
-    baslik: "Öğretmenle konuşmak",
-    ozet: "Suçlamaya dönüşmeyen bir görüşmeyle iş birliği kurmak.",
-    neden: "Tek ve açık bir istek, birlikte çalışmayı ve gidişatı gözden geçirmeyi kolaylaştırır. Uzun bir şikâyet listesi iki tarafı da savunmaya iter.",
-    adim: "Suçlamadan tek bir gözlem paylaşın ve bir haftalık bir deneme isteyin.",
-    kucuk: "Olguya dayanan tek bir açılış cümlesi yazın.",
-    baska: "Uzun yazışmalar yerine kısa bir telefon görüşmesi ya da yüz yüze on dakika isteyin.",
-    cumle: "“Son zamanlarda işe başlamak zorlaşıyor. Bir hafta boyunca aynı başlangıç işaretini deneyip neyin işe yaradığına bakabilir miyiz?”",
-    soru: ["İlişkimiz iyi", "İletişim gergin"],
-    yanit: [
-      "Gelecek hafta birlikte bakacağınız küçük bir gösterge belirleyin: örneğin dersin ilk beş dakikasında işe başlama.",
-      "Yansız bir gözlemle başlayın ve öğretmenin kendi gözlemini sorun. Görüşmeye okulun rehberlik servisini de katabilirsiniz.",
-    ],
-    okul: true,
-  },
-  {
-    id: "arkadas", yas: "10-13", simge: "🫂",
-    baslik: "Arkadaşlıklar karışık",
-    ozet: "Kırgınlık, dışlanma ya da durumu okumakta zorlanma.",
-    neden: "Öğüt vermeden önce duyguyu tanımak çoğu zaman daha çok işe yarar. Hemen çözüm sunmak, çocuğa anlatmayı bıraktırabilir.",
-    adim: "Tek bir açık uçlu soru sorun ve düzeltmeye çalışmadan dinleyin.",
-    kucuk: "“Bu can sıkıcı olmalı” deyin. Sonra durun ve dinleyin.",
-    baska: "Hemen konuşmak yerine olanı çizmeyi önerin.",
-    cumle: "“Seni dinlememi mi istersin, yoksa ne yapılabileceğini birlikte mi düşünelim?”",
-    soru: ["Konuşmak istiyor", "Konuşmak istemiyor"],
-    yanit: [
-      "En zor gelen kısmın hangisi olduğunu sorun.",
-      "Alan tanıyın ve kapıyı açık bırakın: “İstediğinde buradayım.”",
-    ],
-    uyari: "Zorbalık ya da sürekli dışlanma kuşkusu varsa okul yönetimi ve rehberlik servisiyle gecikmeden görüşün.",
-  },
-  {
-    id: "okul", yas: "5-9", simge: "🎒",
-    baslik: "Okula gitmek istemiyor",
-    ozet: "“Gitmiyorum” diyor ve evden çıkmak olanaksız görünüyor.",
-    neden: "Kaçınmanın pek çok nedeni olabilir. Tek bir açıklama varsaymayın: ayrılma, sınıftaki bir güçlük, bir arkadaş ya da bedensel bir yakınma.",
-    adim: "Sakin bir zamanda hangi kısmın en zor olduğunu sorun: evden çıkmak mı, ayrılmak mı, sınıfta olmak mı?",
-    kucuk: "Yalnızca şunu sorun: “Sabahın en zor kısmı hangisi?” Düzeltmeden dinleyin.",
-    baska: "Okul gününü birlikte çizin ve zor gelen tek bir bölümü işaretleyin.",
-    cumle: "“Bunun zor olduğuna inanıyorum. Anlamak istiyorum. Destek için okulla birlikte çalışabiliriz.”",
-    soru: ["Ayrılmak zor", "Okul günü zor"],
-    yanit: [
-      "Okulla birlikte kısa ve hep aynı olan bir vedalaşma düzeni kurmayı konuşun.",
-      "Güçlüğün tam olarak ne olduğunu bulmak için sınıf öğretmeninden ve rehberlik servisinden yardım isteyin.",
-    ],
-    uyari: "Zorbalık, istismar ya da belirgin kaygı kuşkusu varsa okulla ve bir çocuk ve ergen ruh sağlığı uzmanıyla gecikmeden görüşün. Okula gitmeme uzadıkça dönüş zorlaşır.",
-    okul: true,
-  },
-  {
-    id: "ergen", yas: "14-18", simge: "💬",
-    baslik: "Ergen çocuğum kendini kapatıyor",
-    ozet: "“Beni rahat bırak” tek yanıt gibi geliyor.",
-    neden: "Ergenlerle konuşurken özerklik, mahremiyet ve zamanlama belirleyicidir. Ne zaman konuşulacağını o seçerse konuşma olasılığı artar.",
-    adim: "Kısa bir konuşma için izin isteyin ve zamanını onun seçmesine bırakın.",
-    kucuk: "Açık bir cümle bırakın: “İstediğinde buradayım.”",
-    baska: "Karşı karşıya oturmak yerine kısa bir araba yolculuğu ya da yürüyüş deneyin.",
-    cumle: "“Şimdi yanıt vermek zorunda değilsin. Ulaşabileceğin bir yerde olduğumu bilmeni istiyorum.”",
-    soru: ["Bu yeni başladı", "Bir süredir böyle"],
-    yanit: [
-      "Neyin değiştiğini ve nasıl hissettiğini üstelemeden, merakla sorun.",
-      "Anlatması için baskı yapmadan bağ kurun. Kaygınız sürüyorsa bir uzmandan destek alın.",
-    ],
-    uyari: "İçe kapanmaya uyku ve iştah değişikliği, okuldan kopma, umutsuzluk ya da kendine zarar verme sözleri eşlik ediyorsa beklemeden bir çocuk ve ergen ruh sağlığı uzmanına başvurun.",
-  },
-];
-
-const KIP_AD = { adim: "adim", kucuk: "kucuk", baska: "baska" };
-function adimMetni(s, kip) {
-  return s[KIP_AD[kip] || "adim"];
-}
-
-/* ───────────── Kaynaklar ───────────── */
-const KAYNAK = {
-  daley2014: 'Daley D, van der Oord S, Ferrin M, ve ark. Behavioral interventions in attention-deficit/hyperactivity disorder: a meta-analysis of randomized controlled trials across multiple outcome domains. J Am Acad Child Adolesc Psychiatry. 2014;53(8):835-47. <a href="https://doi.org/10.1016/j.jaac.2014.05.013" target="_blank" rel="noopener">doi:10.1016/j.jaac.2014.05.013</a>',
-  daley2018: 'Daley D, Van Der Oord S, Ferrin M, ve ark. Practitioner Review: Current best practice in the use of parent training and other behavioural interventions in the treatment of children and adolescents with attention deficit hyperactivity disorder. J Child Psychol Psychiatry. 2018;59(9):932-947. <a href="https://doi.org/10.1111/jcpp.12825" target="_blank" rel="noopener">doi:10.1111/jcpp.12825</a>',
-  evans2018: 'Evans SW, Owens JS, Wymbs BT, Ray AR. Evidence-Based Psychosocial Treatments for Children and Adolescents With Attention Deficit/Hyperactivity Disorder. J Clin Child Adolesc Psychol. 2018;47(2):157-198. <a href="https://doi.org/10.1080/15374416.2017.1390757" target="_blank" rel="noopener">doi:10.1080/15374416.2017.1390757</a>',
-  faraone2021: 'Faraone SV, Banaschewski T, Coghill D, ve ark. The World Federation of ADHD International Consensus Statement: 208 Evidence-based conclusions about the disorder. Neurosci Biobehav Rev. 2021;128:789-818. <a href="https://doi.org/10.1016/j.neubiorev.2021.01.022" target="_blank" rel="noopener">doi:10.1016/j.neubiorev.2021.01.022</a>',
-  wolraich2019: 'Wolraich ML, Hagan JF, Allan C, ve ark. Clinical Practice Guideline for the Diagnosis, Evaluation, and Treatment of Attention-Deficit/Hyperactivity Disorder in Children and Adolescents. Pediatrics. 2019;144(4):e20192528. <a href="https://doi.org/10.1542/peds.2019-2528" target="_blank" rel="noopener">doi:10.1542/peds.2019-2528</a>',
-  nice: 'National Institute for Health and Care Excellence. Attention deficit hyperactivity disorder: diagnosis and management (NG87). <a href="https://www.nice.org.uk/guidance/ng87" target="_blank" rel="noopener">nice.org.uk/guidance/ng87</a>',
-  yonetmelik: 'Özel Eğitim Hizmetleri Yönetmeliği. Resmî Gazete, 7.7.2018, sayı 30471. Metin: <a href="https://aile.gov.tr/eyhgm/mevzuat/ulusal-mevzuat/yonetmelikler/ozel-egitim-hizmetleri-yonetmeligi/" target="_blank" rel="noopener">aile.gov.tr</a> (güncel hâli için mevzuat.gov.tr’ye bakın).',
-  alo183: 'T.C. Aile ve Sosyal Hizmetler Bakanlığı. ALO 183 Çağrı Merkezi. <a href="https://www.aile.gov.tr/alo-183/alo183pages/hakkinda/" target="_blank" rel="noopener">aile.gov.tr/alo-183</a>',
-};
-
-/* ───────────── Görünümler ───────────── */
-function kart(s) {
-  return `<button type="button" class="kart" data-senaryo="${s.id}"><span class="simge" aria-hidden="true">${s.simge}</span><span class="kart-govde"><strong>${kac(s.baslik)}</strong><span>${kac(s.ozet)}</span></span><span class="yas-rozet">${s.yas === "hepsi" ? "her yaş" : s.yas + " yaş"}</span></button>`;
-}
-
-function acilKutu() {
-  return `<aside class="acil" aria-label="Acil durum"><strong>Acil bir durum mu?</strong><ul><li>Can güvenliği tehlikesi ya da acil tıbbi durum: <a href="tel:112">112 Acil Çağrı Merkezi</a></li><li>İhmal, istismar ve şiddet bildirimi, aileye yönelik rehberlik: <a href="tel:183">ALO 183</a> (7 gün 24 saat, yurt içinden ücretsiz)</li></ul><p>Bu sayfa acil durumlar için tasarlanmamıştır.</p></aside>`;
-}
-
-function gorAna() {
-  const kayitSet = new Set(kayitli.map((k) => k.senaryo));
-  const denendiSet = new Set(kayitli.filter((k) => k.durum === "denendi").map((k) => k.senaryo));
-  const serit = `<section class="durum-serit" aria-label="8 günlük durum haritası"><div class="durum-serit-ust"><strong>8 günlük durum haritası</strong><span>${kayitSet.size} / ${senaryolar.length} kaydedildi · ${denendiSet.size} denendi</span></div><div class="durum-noktalar">${senaryolar.map((s) => {
-    const cls = denendiSet.has(s.id) ? " denendi" : (kayitSet.has(s.id) ? " kayit" : "");
-    const kisa = s.baslik.split(" ").slice(0, 2).join(" ");
-    return `<button type="button" class="durum-nokta${cls}" data-senaryo="${s.id}"><span aria-hidden="true">${s.simge}</span><span>${kac(kisa)}</span>${denendiSet.has(s.id) ? " ✓" : ""}</button>`;
-  }).join("")}</div></section>`;
-  return `<section class="giris"><div class="giris-grid"><div><p class="ust">Ebeveynler için · DEHB</p><h1>Bir sonraki küçük adım</h1><div class="ilk-pusula" aria-label="Rehber özeti"><div class="pusula-kart"><b>Bu ne?</b>DEHB’li çocuğun gündelik zorlanma anları için 8 pratik durum kartı ve Türkiye okul/RAM rehberi.</div><div class="pusula-kart"><b>Kimin için?</b>5–18 yaş arası çocuğu olan ebeveynler, bakımverenler ve öğretmen iş birliği arayan aileler.</div><div class="pusula-kart"><b>Nasıl kullanılır ve sınırlar</b>Yaşadığınız duruma en yakın kartı seçip tek bir küçük adımı deneyin. Tanı koymaz, tedavinin yerini tutmaz; hiçbir kişisel not kaydedilmez.</div></div><div class="dugme-sira"><button class="btn ana" data-git="durumlar">Durumumu seç</button><button class="btn" data-eylem="prova">Önce bir konuşmayı prova et</button></div></div><figure class="kapak-levha"><img src="assets/img/kapak-levha.jpg?v=2" alt="8 günlük durum adımı ve sakin ebeveynlik ritmi görsel levhası" width="1200" height="675" loading="eager"><figcaption>8 günlük durum · 3 adımda küçük eylem · Türkiye’de okul ve RAM yolu</figcaption></figure></div></section>
-  ${serit}
-  <h2 class="bolum-bas">Tanıdık geliyor mu?</h2><div class="kartlar">${senaryolar.slice(0, 4).map(kart).join("")}</div><p><button class="metin-bag" data-git="durumlar">Sekiz durumun hepsini gör →</button></p>
-  <section class="uc-adim"><div><strong>1</strong>Anı anlayın</div><div><strong>2</strong>Tek bir adım seçin</div><div><strong>3</strong>Deneyin, bakın, sürdürün</div></section>
-  ${acilKutu()}`;
-}
-
-function gorDurumlar() {
-  const yaslar = [["hepsi", "Her yaş"], ["5-9", "5-9"], ["10-13", "10-13"], ["14-18", "14-18"]];
-  const terim = durum.arama.toLocaleLowerCase("tr");
-  const liste = senaryolar.filter((s) => (durum.yas === "hepsi" || s.yas === durum.yas || s.yas === "hepsi") && (!terim || (s.baslik + " " + s.ozet).toLocaleLowerCase("tr").includes(terim)));
-  return `<section class="sayfa-bas"><h1>Şu anda ne oluyor?</h1><p>Kusursuz bir etiket gerekmez. En yakın geleni seçin.</p><input id="ara" class="ara" type="search" placeholder="Ara: sabah, ekran, okul…" value="${kac(durum.arama)}" aria-label="Durumlarda ara"><div class="cipler" role="group" aria-label="Yaş">${yaslar.map(([v, l]) => `<button type="button" class="cip${durum.yas === v ? " acik" : ""}" data-yas="${v}" aria-pressed="${durum.yas === v}">${l}</button>`).join("")}</div></section><div class="kartlar" id="kart-liste">${liste.map(kart).join("") || '<p class="bos">Eşleşen durum yok. Başka bir sözcük deneyin ya da “Her yaş”ı seçin.</p>'}</div>`;
-}
-
-function gorDetay() {
-  const s = senaryolar.find((x) => x.id === durum.senaryo);
-  if (!s) {
-    durum.gorunum = "durumlar";
-    return gorDurumlar();
+  function adimMetni(s, kip) {
+    if (kip === "kucuk") return s.kucuk;
+    if (kip === "baska") return s.baska;
+    return s.adim;
   }
-  const kipEtiket = { adim: "Denenecek adım", kucuk: "Daha küçük hâli", baska: "Başka bir yol" };
-  const yanit = durum.secim === null ? "" : `<p class="yanit">${kac(s.yanit[durum.secim])}</p>`;
-  return `<div class="detay"><button class="geri" data-git="durumlar">← Durumlar</button><article><h1><span aria-hidden="true">${s.simge}</span> ${kac(s.baslik)}</h1><p class="ozet">${kac(s.ozet)}</p><p class="neden"><strong>Neden olabilir:</strong> ${kac(s.neden)}</p>
-  <section class="adim-kutu" aria-live="polite"><p class="etiket">${kipEtiket[durum.kip]}</p><h2>${kac(adimMetni(s, durum.kip))}</h2><p class="cumle"><strong>Kullanabileceğiniz söz:</strong><br>${kac(s.cumle)}</p><div class="dugme-sira"><button class="btn${durum.kip === "kucuk" ? " secili" : ""}" data-kip="kucuk">Daha küçük yap</button><button class="btn${durum.kip === "baska" ? " secili" : ""}" data-kip="baska">Başka bir yol</button>${durum.kip !== "adim" ? '<button class="btn" data-kip="adim">İlk öneri</button>' : ""}<button class="btn ana" data-eylem="kaydet">Denemek üzere kaydet</button></div></section>
-  ${s.uyari ? `<p class="uyari-kutu"><strong>Ne zaman başka yardım:</strong> ${kac(s.uyari)}</p>` : ""}
-  <section class="soru-kutu"><h3>Adımı size uyarlamak için tek soru</h3><div class="secenekler"><button type="button" class="secenek${durum.secim === 0 ? " acik" : ""}" data-secim="0" aria-pressed="${durum.secim === 0}">${kac(s.soru[0])}</button><button type="button" class="secenek${durum.secim === 1 ? " acik" : ""}" data-secim="1" aria-pressed="${durum.secim === 1}">${kac(s.soru[1])}</button></div>${yanit}</section>
-  ${s.okul ? '<p class="kopru">Okulla birlikte çalışmanın Türkiye’deki yolları: <button class="metin-bag" data-git="okul">Okul ve RAM →</button></p>' : ""}
-  <div class="dugme-sira"><button class="btn" data-eylem="kopyala">Sözü kopyala</button><button class="btn" data-eylem="ozet">Bakım veren için özet hazırla</button><button class="btn" data-eylem="yazdir">Adım kartını yazdır / PDF</button></div>
-  <p class="dipnot">Bu adımlar davranışsal ebeveyn eğitimi programlarında kullanılan genel ilkelere dayanır (tek ve açık yönerge, işi küçültme, seçenek sunma, sakin anda planlama). Tek tek adımlar ayrı ayrı sınanmış tedaviler değildir. Ayrıntı: <button class="metin-bag" data-git="anla">Kanıt ne diyor?</button></p></article></div>`;
-}
 
-function gorAnla() {
-  const konular = [
-    ["🧭", "Kanıt ne diyor: ebeveyn eğitimi neyi değiştirir?", `<p>Davranışsal ebeveyn eğitimi, DEHB’de önerilen ilaç dışı yaklaşımların başında gelir. 32 randomize çalışmayı birleştiren bir meta-analizde, değerlendiricinin hangi grupta olduğunu büyük olasılıkla bilmediği ölçümlerde ebeveynlik uygulamaları düzeldi ve davranım sorunları azaldı. DEHB’nin çekirdek belirtilerindeki azalma bu kör ölçümlerde gösterilemedi (Daley ve ark. 2014).</p><p>Ebeveyn için anlamı: bu sayfadaki türden adımlar evdeki çatışmayı azaltmayı ve gündelik işleri daha az sürtünmeyle yürütmeyi hedefler. Dikkat süresinin uzaması beklenmez. Uzman derlemesi ebeveyn eğitimini çok bileşenli tedavinin önemli bir parçası sayar, ama çekirdek belirtiler için tek başına birinci basamak tedavi olarak desteklemez (Daley ve ark. 2018).</p>`],
-    ["🧠", "DEHB hakkında yanlış bilinenler", `<p>Dünya DEHB Federasyonu’nun uluslararası uzlaşı bildirisi, bozukluk hakkındaki yanlış inanışların damgalamaya yol açtığını ve tedaviyi geciktirdiğini belirtir. Bildiri, 27 ülkeden 80 yazarın onayladığı 208 kanıta dayalı sonucu bir araya getirir (Faraone ve ark. 2021).</p><p>Gündelik dille: başlayamamak, unutmak, yerinde duramamak çoğu zaman “o anda yapamıyor” demektir. Bu ayrım davranışı mazur göstermez. Hangi desteğin işe yarayacağını gösterir.</p>`],
-    ["🩺", "Tedavi ve ilaç", `<p>Tedavi planını çocuğu değerlendiren hekim, aileyle birlikte yapar. Amerikan Pediatri Akademisi’nin kılavuzu yaşa göre farklı öneriler verir: okul öncesi çocuklarda (4 yaşından 6. yaş gününe kadar) ilk seçenek davranış yönetimine yönelik ebeveyn eğitimi ve sınıf içi davranışsal düzenlemelerdir. İlaç ancak bunlar yeterli iyileşme sağlamazsa ve işlevsellikteki bozulma orta ya da ağır düzeyde sürüyorsa düşünülür. Okul çağında (6 yaşından 12. yaş gününe kadar) ilaç tedavisi, ebeveyn eğitimi ve sınıf içi davranışsal düzenlemelerle birlikte önerilir. Ergenlerde (12 yaşından 18. yaş gününe kadar) ilaç gencin onayıyla önerilir, davranışsal yaklaşımlar da teşvik edilir (Wolraich ve ark. 2019). İngiltere’nin NICE kılavuzu da tanı ve tedavi için kapsamlı öneriler sunar (NICE NG87).</p><p>Bu kılavuzlar başka ülkelerin sağlık sistemleri için yazılmıştır. Çocuğunuz için doğru olan, onu tanıyan hekimin kararıdır. İlaca başlamak, dozu değiştirmek ya da ilacı kesmek için hekime danışmadan adım atmayın.</p>`],
-    ["🏫", "Okulda ne işe yarar?", `<p>Psikososyal tedavileri kanıt düzeyine göre sınıflayan sistematik derleme, bulguların çocuğun yaşına ve yaklaşımın özelliklerine göre değiştiğini ve çalışmalara katılan ailelerde eğitim düzeyi yüksek ebeveynlerin fazla temsil edildiğini belirtir (Evans ve ark. 2018). Sınıf içi davranış yönetimi ve organizasyon becerilerine yönelik eğitim, bu alanda en çok çalışılan yaklaşımlar arasındadır.</p><p>Uygulamadaki karşılığı sadedir: öğretmenle tek bir hedefte anlaşmak, o hedefi her gün kısaca izlemek ve bir hafta sonra birlikte bakmak. Türkiye’deki resmî yollar için <button class="metin-bag" data-git="okul">Okul ve RAM</button> sayfasına bakın.</p>`],
-    ["🧩", "Yanında başka bir şey olabilir mi?", `<p>DEHB’ye kaygı, öğrenme güçlüğü, uyku sorunu ya da duygudurum belirtileri eşlik edebilir. Amerikan Pediatri Akademisi kılavuzunun son güncellemesi, eşlik eden durumların tanınması ve tedavisi için ayrı bir öneri eklemiştir (Wolraich ve ark. 2019).</p><p>Okul reddi, belirgin içe kapanma, yeni başlayan öfke patlamaları ya da derslerde ani düşüş, “DEHB’dendir” denip geçilmemesi gereken durumlardır. Bunları çocuğu izleyen hekime anlatın.</p>`],
-    ["🚩", "Ne zaman beklemeden başvurmalı?", `<ul><li>Kendine ya da başkasına zarar verme sözü ya da davranışı</li><li>Haftalardır süren okula gitmeme</li><li>Uyku, iştah ya da enerjide belirgin ve süren değişiklik</li><li>İstismar, ihmal ya da zorbalık kuşkusu</li><li>İlaç kullanan çocukta yeni ve rahatsız edici bir belirti</li></ul><p>Bu durumlarda bir çocuk ve ergen ruh sağlığı uzmanına başvurun. Can güvenliği tehlikesi varsa 112’yi arayın.</p>`],
-  ];
-  return `<section class="sayfa-bas"><h1>Anla</h1><p>Kısa, kaynaklı altı başlık. İhtiyacınız olanı açın.</p></section><div class="konular">${konular.map(([ik, b, g], i) => `<details class="konu"${i === 0 ? " open" : ""}><summary><span aria-hidden="true">${ik}</span> ${b}</summary>${g}</details>`).join("")}</div>
-  <details class="konu kaynaklar"><summary>Kaynaklar</summary><ul>${["daley2014", "daley2018", "evans2018", "faraone2021", "nice", "wolraich2019"].map((k) => `<li>${KAYNAK[k]}</li>`).join("")}</ul><p>Dergi makalelerinin künyeleri PubMed kayıtlarıyla doğrulanmıştır.</p></details>`;
-}
-
-function gorOkul() {
-  return `<section class="sayfa-bas"><h1>Okul ve RAM</h1><p>Türkiye’de okulla birlikte çalışmanın resmî yolları. Aşağıdaki bilgiler Özel Eğitim Hizmetleri Yönetmeliği’ne dayanır; uygulama ilden ile ve okuldan okula değişebilir.</p></section>
-  <section class="ram-harita" aria-label="Okul ve RAM dört basamaklı süreç haritası">
-    <p class="ram-harita-bas">Türkiye’de 4 Basamaklı Okul Desteği Yolu</p>
-    <div class="ram-adimlar">
-      <button type="button" class="ram-kart" data-ram-ac="ram-1"><span class="ram-no">1</span><strong>Öğretmen &amp; Rehberlik</strong><span>Tek gözlem, 1 haftalık sınıf içi deneme</span></button>
-      <button type="button" class="ram-kart" data-ram-ac="ram-2"><span class="ram-no">2</span><strong>RAM Değerlendirmesi</strong><span>Veli/okul talebiyle eğitsel değerlendirme</span></button>
-      <button type="button" class="ram-kart" data-ram-ac="ram-3"><span class="ram-no">3</span><strong>BEP Geliştirme Birimi</strong><span>Yıllık hedefler, ortam ve sınav uyarlaması</span></button>
-      <button type="button" class="ram-kart" data-ram-ac="ram-4"><span class="ram-no">4</span><strong>Destek Eğitim Odası</strong><span>İhtiyaç duyulan alanlarda birebir destek</span></button>
-    </div>
-  </section>
-  <div class="konular">
-  <details class="konu" id="ram-1" open><summary>1. Önce sınıf öğretmeni ve rehberlik servisi</summary><p>Çoğu güçlük resmî bir sürece gerek kalmadan, öğretmenle tek bir hedefte anlaşarak ele alınabilir. Görüşmeye tek bir gözlem ve tek bir istekle gidin; bir hafta sonra birlikte bakmayı önerin. Okulun rehberlik servisi bu görüşmeye katılabilir ve sınıf içi düzenlemeler konusunda öğretmene destek olabilir.</p></details>
-  <details class="konu" id="ram-2"><summary>2. Rehberlik ve Araştırma Merkezi (RAM)</summary><p>Çocuğun eğitsel değerlendirmesi RAM’da yapılır. Yönetmeliğe göre ilk başvuruyu okul yönetimi, veli ya da 18 yaşından büyük bireyin kendisi RAM’a yapar (Madde 7); başvuru belgeleri arasında bireyin, velisinin ya da okul yönetiminin yazılı talebi sayılır (Madde 8) ve değerlendirme sürecinde velinin görüşü alınır (Madde 7).</p><p>DEHB tanısı tek başına belirli bir eğitim hizmetini kendiliğinden getirmez. Hangi desteğin uygun olduğuna RAM’daki eğitsel değerlendirme sonunda karar verilir. Başvurudan önce çocuğu izleyen hekimle ve okulun rehberlik servisiyle konuşmak, sürecin gerekli olup olmadığını anlamanıza yardım eder.</p></details>
-  <details class="konu" id="ram-3"><summary>3. Bireyselleştirilmiş Eğitim Programı (BEP)</summary><p>BEP, özel eğitim ihtiyacı olan öğrencinin gelişim özelliklerine, eğitim ihtiyaçlarına ve performansına göre hazırlanan, destek eğitim hizmetlerini de içeren programdır (Madde 4). İçeriğinde yıllık ve kısa dönemli amaçlar, destek eğitimin türü ve süresi, kullanılacak yöntemler ve ortam düzenlemeleri yer alır (Madde 20). Kaynaştırma ya da bütünleştirme yoluyla eğitim yapılan okullarda BEP geliştirme birimi kurulması zorunludur (Madde 22).</p><p>Yönetmelik, ailelerin özel eğitim sürecinin her aşamasına etkin katılımını temel ilkeler arasında sayar (Madde 5). BEP toplantısına katılmayı ve programın bir örneğini istemeyi çekinmeden dile getirin.</p></details>
-  <details class="konu" id="ram-4"><summary>4. Destek eğitim odası</summary><p>Destek eğitim odası, tam zamanlı kaynaştırma ya da bütünleştirme yoluyla eğitim gören öğrencilere ve özel yetenekli öğrencilere ihtiyaç duydukları alanlarda destek eğitim verilmesi için düzenlenen ortamdır (Madde 4). Çocuğunuz için uygun olup olmadığı BEP geliştirme biriminde konuşulur.</p></details>
-  <details class="konu ogr-kart-detay" open><summary>✍️ Öğretmen görüşmesi için doldurulabilir tek sayfalık hazırlık kartı</summary>
-    <p class="kucuk">Çocuğun adını veya kimlik bilgisini yazmanız gerekmez; notlarınız yalnızca bu tarayıcıda kalır.</p>
-    <div class="ogr-form">
-      <label><strong>1. Bir güçlü yan</strong><span>Çocuğun sınıfta veya evde iyi yaptığı tek bir şey</span><input type="text" data-ogr="guclu" value="${kac(ogrNot.guclu)}" placeholder="Ör. Merak ettiği konularda yaratıcı sorular soruyor"></label>
-      <label><strong>2. Yorumsuz bir gözlem</strong><span>Suçlamadan, ne zaman ve ne oluyor?</span><input type="text" data-ogr="gozlem" value="${kac(ogrNot.gozlem)}" placeholder="Ör. Teneffüs dönüşü ilk 5 dakikada defteri açmakta zorlanıyor"></label>
-      <label><strong>3. Bir haftalık tek istek</strong><span>Birlikte denenecek küçük ve net bir sınıf içi düzenleme</span><input type="text" data-ogr="istek" value="${kac(ogrNot.istek)}" placeholder="Ör. Ders başında sırasına dokunup ilk soruyu işaret etmek"></label>
-      <label><strong>4. Başarı göstergesi</strong><span>İşe yaradığını neye bakarak anlayacağız?</span><input type="text" data-ogr="gosterge" value="${kac(ogrNot.gosterge)}" placeholder="Ör. Haftanın 3 günü ilk 5 dakikada kalemi eline alması"></label>
-      <label><strong>5. Yeniden konuşma tarihi</strong><span>Kısa geri bildirim zamanı</span><input type="text" data-ogr="tarih" value="${kac(ogrNot.tarih)}" placeholder="Ör. Önümüzdeki Cuma kısa telefon / mesaj"></label>
-    </div>
-    <div class="dugme-sira"><button class="btn ana" data-eylem="hazirlik">📋 Görüşme notunu kopyala</button><button class="btn" data-eylem="yazdir">🖨️ Kartı yazdır / PDF</button><button class="btn" data-eylem="ogrTemizle">Temizle</button></div>
-  </details>
-  </div>
-  <details class="konu kaynaklar"><summary>Kaynak</summary><ul><li>${KAYNAK.yonetmelik}</li></ul><p>Madde numaraları yönetmeliğin Aile ve Sosyal Hizmetler Bakanlığı sitesindeki metninden alınmıştır (Kasım 2026). Yönetmelik sonradan değişmiş olabilir; işlem yapmadan önce güncel metne ve RAM’a danışın.</p></details>`;
-}
-
-function gorAdimlarim() {
-  if (!kayitli.length) {
-    return `<section class="sayfa-bas"><h1>Adımlarım</h1><p>Yalnızca açık oturum boyunca bellekte tutulur; sayfa kapatıldığında silinir ve hiçbir yere kaydedilmez.</p></section><div class="bos-kutu"><p class="buyuk" aria-hidden="true">🌱</p><h2>Bu oturumda seçilmiş adım yok</h2><p>Bir durum seçin, küçük bir adım bulun; yazdırabilir veya panoya kopyalayabilirsiniz.</p><button class="btn ana" data-git="durumlar">İlk adımı seç</button></div>`;
-  }
-  return `<section class="sayfa-bas"><h1>Adımlarım</h1><p>Yalnızca açık oturum boyunca bellekte tutulur; sayfa kapatıldığında silinir. Kalıcı saklamak isterseniz alttan yazdırabilir veya kopyalayabilirsiniz.</p></section><div class="adim-liste">${kayitli.map((k) => {
-    const s = senaryolar.find((x) => x.id === k.senaryo);
-    if (!s) return "";
-    return `<article class="adim-satir"><span class="rozet${k.durum === "denendi" ? " tamam" : ""}">${k.durum === "denendi" ? "Denendi ✓" : "Denenecek"}</span><h3>${kac(s.baslik)}</h3><p>${kac(adimMetni(s, k.kip))}</p><p class="tarih">${kac(new Date(k.tarih).toLocaleDateString("tr-TR"))}</p><div class="dugme-sira kucuk"><button class="btn" data-eylem="degistir" data-id="${kac(k.id)}">${k.durum === "denendi" ? "Yeniden denenecek" : "Denedik ✓"}</button><button class="btn" data-senaryo="${s.id}">Duruma dön</button><button class="btn" data-eylem="sil" data-id="${kac(k.id)}">Kaldır</button></div></article>`;
-  }).join("")}</div><div class="dugme-sira"><button class="btn" data-eylem="yazdir">Haftalık kartı yazdır / PDF</button><button class="btn" data-eylem="disa">Adımlarımı kopyala</button><button class="btn" data-eylem="temizle">Hepsini sil</button></div>`;
-}
-
-/* ───────────── Prova: kısa, dallanan alıştırma ───────────── */
-function provaGovde() {
-  let g = '<p>Kısa prova: ödev başlamıyor. Bir yanıt seçin, sonra ne olabileceğine bakın. Puan yok, doğru yanıt sınavı değil.</p>';
-  if (durum.prova === 0) {
-    g += '<div class="replik"><span aria-hidden="true">🧑‍🎓</span><p><strong>Çocuk:</strong> “Yapmayacağım! Çok fazla.”</p></div><div class="secenekler dik"><button type="button" class="secenek" data-prova="1">“Tartışmayı bırak ve hemen başla.”</button><button type="button" class="secenek" data-prova="2">“Yalnızca defteri birlikte açsak olur mu?”</button></div>';
-  } else if (durum.prova === 1) {
-    g += `<div class="replik"><span aria-hidden="true">🧑‍🎓</span><p>${durum.provaSecim === 1 ? "“Ne kadar zor olduğunu anlamıyorsun!”" : "“Tamam, ama yalnızca açacağım.”"}</p></div><p class="yanit">${durum.provaSecim === 1 ? "Gerginlik yükseldiğinde isteği küçültmeyi ve ilişkiyi onarmayı deneyin. Bu olası bir yanıttır, bir öngörü değildir." : "Küçük bir istek bir başlangıç noktası sunar. İş birliğini garanti etmez."}</p><div class="dugme-sira"><button class="btn ana" data-eylem="provaSon">Sonra ne olur?</button><button class="btn" data-eylem="provaBas">Öteki yanıtı dene</button></div>`;
-  } else {
-    g += `<p class="yanit">${durum.provaSecim === 1 ? "Onarmak için bir cümle yeter: “Az önce sert konuştum. Yeniden deneyelim: yalnızca defteri açalım.” Ebeveynin geri adım atması otoriteyi zayıflatmaz. Çocuğa onarmanın nasıl yapıldığını gösterir." : "Defter açıldıysa durun ve bunu görün: “Açtın, başladık.” Sonraki adımı ondan isteyin: “Hangi sorudan başlayalım?” Bugün tek soruyla bitse de başlangıç kurulmuştur."}</p><div class="dugme-sira"><button class="btn" data-eylem="provaBas">Baştan dene</button><button class="btn ana" data-senaryo="odev">“Ödev başlamıyor” durumuna git</button></div>`;
-  }
-  return g;
-}
-
-function gizlilikGovde() {
-  return `<h3>Denetim sizde · Veri kaydetmeme</h3><p>Hesap gerekmez. Seçtiğiniz adımlar ve doldurduğunuz öğretmen görüşme kartı <strong>tarayıcıya kalıcı olarak kaydedilmez</strong>; yalnızca açık oturum boyunca bellekte tutulur ve sayfa kapatıldığında veya yenilendiğinde sıfırlanır. Hiçbir içerik bir sunucuya, yapay zekâ modeline, e-postaya ya da istatistik hizmetine gönderilmez.</p><p>Paylaşım yalnızca siz özeti panoya kopyalamayı veya yazdırmayı seçtiğinizde olur. Çocuğun adını, kimliğini belli edecek bilgileri ya da sağlık ayrıntılarını yazmanız gerekmez.</p><h3>Ne zaman başka yerden yardım</h3><p>Bu sayfa eğitim amaçlı, uygulamaya dönük bir içeriktir. Tanı, terapi ya da hekim muayenesi yerine geçmez. Buradaki bilgilerden tanı çıkarmayın. Can güvenliği tehlikesinde 112’yi arayın. İhmal, istismar ya da şiddet kuşkusunda ALO 183’e başvurabilirsiniz. Süren ve ağır bir sıkıntıda bir çocuk ve ergen ruh sağlığı uzmanına başvurun.</p>`;
-}
-
-/* ───────────── Çizim ve gezinme ───────────── */
-const GORUNUM = { ana: gorAna, durumlar: gorDurumlar, detay: gorDetay, anla: gorAnla, okul: gorOkul, adimlarim: gorAdimlarim };
-const BASLIK = { ana: "DEHB’de Bir Sonraki Adım", durumlar: "Durumlar", detay: "Durum", anla: "Anla", okul: "Okul ve RAM", adimlarim: "Adımlarım" };
-
-function ciz(odakla) {
-  const ana = document.getElementById("ana");
-  ana.innerHTML = (GORUNUM[durum.gorunum] || gorAna)();
-  for (const b of document.querySelectorAll("[data-gez]")) {
-    const acik = b.dataset.gez === durum.gorunum || (durum.gorunum === "detay" && b.dataset.gez === "durumlar");
-    b.classList.toggle("acik", acik);
-    if (acik) b.setAttribute("aria-current", "page");
-    else b.removeAttribute("aria-current");
-  }
-  document.title = (durum.gorunum === "ana" ? "" : BASLIK[durum.gorunum] + " · ") + "DEHB’de Bir Sonraki Adım";
-  if (odakla) {
-    window.scrollTo(0, 0);
-    ana.focus({ preventScroll: true });
-  }
-}
-
-function git(gorunum, itme = true) {
-  durum.gorunum = GORUNUM[gorunum] ? gorunum : "ana";
-  if (durum.gorunum !== "detay") durum.senaryo = null;
-  if (itme) {
-    try {
-      history.pushState(null, "", "#" + (durum.gorunum === "detay" ? "durum-" + durum.senaryo : durum.gorunum));
-    } catch {}
-  }
-  ciz(true);
-}
-
-function senaryoAc(id, itme = true) {
-  if (!senaryolar.some((s) => s.id === id)) return git("durumlar", itme);
-  durum.senaryo = id;
-  durum.kip = "adim";
-  durum.secim = null;
-  kapat();
-  durum.gorunum = "detay";
-  if (itme) {
-    try {
-      history.pushState(null, "", "#durum-" + id);
-    } catch {}
-  }
-  ciz(true);
-}
-
-function adrestenOku() {
-  const h = decodeURIComponent(location.hash.replace(/^#/, ""));
-  if (h.startsWith("durum-")) senaryoAc(h.slice(6), false);
-  else git(h || "ana", false);
-}
-
-/* ───────────── Bildirim, pano, pencere ───────────── */
-let bildirimZaman = null;
-function bildir(metin) {
-  const el = document.getElementById("bildirim");
-  el.textContent = metin;
-  el.classList.add("gorunur");
-  clearTimeout(bildirimZaman);
-  bildirimZaman = setTimeout(() => el.classList.remove("gorunur"), 2600);
-}
-
-async function kopyala(metin, tamam) {
-  try {
-    await navigator.clipboard.writeText(metin);
-    bildir(tamam);
-  } catch {
-    const alan = document.createElement("textarea");
-    alan.value = metin;
-    alan.setAttribute("readonly", "");
-    alan.className = "gizli-alan";
-    document.body.append(alan);
-    alan.select();
-    let oldu = false;
-    try {
-      oldu = document.execCommand("copy");
-    } catch {}
-    alan.remove();
-    bildir(oldu ? tamam : "Kopyalanamadı; metni elle seçip kopyalayın");
-  }
-}
-
-let oncekiOdak = null;
-function pencere(baslik, govde) {
-  oncekiOdak = document.activeElement;
-  const kok = document.getElementById("pencere-kok");
-  kok.innerHTML = `<div class="perde" data-eylem="kapat"></div><div class="pencere" role="dialog" aria-modal="true" aria-labelledby="pencere-bas"><div class="pencere-ust"><h2 id="pencere-bas">${kac(baslik)}</h2><button class="kapat" data-eylem="kapat" aria-label="Kapat">×</button></div><div class="pencere-govde" id="pencere-govde">${govde}</div></div>`;
-  kok.querySelector(".kapat").focus();
-}
-function kapat() {
-  const kok = document.getElementById("pencere-kok");
-  if (!kok.innerHTML) return;
-  kok.innerHTML = "";
-  if (oncekiOdak && document.contains(oncekiOdak)) oncekiOdak.focus();
-}
-function provaCiz() {
-  const govde = document.getElementById("pencere-govde");
-  if (govde) govde.innerHTML = provaGovde();
-  else pencere("Konuşma provası", provaGovde());
-}
-
-function ozetMetni(s) {
-  return `Bakım veren için genel not\nDurum: ${s.baslik}\nDenenecek tek şey: ${s.adim}\nKullanılabilecek söz: ${s.cumle}\nGenel eğitim içeriğidir; çocuğa özgü bilgi içermez. Paylaşmadan önce düzenleyin.`;
-}
-
-const HAZIRLIK = "Öğretmen görüşmesi hazırlığı\n1. Bir güçlü yan:\n2. Bir gözlem (yorumsuz, ne zaman ve ne oluyor):\n3. Bir istek (bir hafta denenecek tek düzenleme):\n4. Bir gösterge (işe yaradığını neye bakarak anlayacağız):\n5. Yeniden konuşma tarihi:";
-
-/* ───────────── Olaylar ───────────── */
-function tikla(e) {
-  const h = e.target.closest("[data-git],[data-gez],[data-senaryo],[data-yas],[data-kip],[data-secim],[data-prova],[data-eylem],[data-tema],[data-ram-ac]");
-  if (!h) return;
-  const d = h.dataset;
-  if (d.tema) return temaUygula(d.tema);
-  if (d.ramAc) {
-    const hedef = document.getElementById(d.ramAc);
-    if (hedef) {
-      hedef.open = true;
-      hedef.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  /* ─── Tercihler (YALNIZCA tema & yazı boyutu; eski kişisel veri anahtarları temizlenir) ─── */
+  function temizleEskiKayitlar() {
+    for (const k of LEGACY_KEYS) {
+      try { localStorage.removeItem(k); } catch {}
     }
-    return;
   }
-  if (d.senaryo) return senaryoAc(d.senaryo);
-  if (d.git || d.gez) {
-    kapat();
-    return git(d.git || d.gez);
+  function tercihOku() {
+    try { return JSON.parse(localStorage.getItem(TERCIH_DEPO) || "{}") || {}; } catch { return {}; }
   }
-  if (d.yas) {
-    durum.yas = d.yas;
-    return ciz(false);
+  function tercihYaz() {
+    try { localStorage.setItem(TERCIH_DEPO, JSON.stringify({ tema: state.tema, fs: state.fs })); } catch {}
   }
-  if (d.kip) {
-    durum.kip = d.kip;
-    return ciz(false);
+
+  function temaUygula(t) {
+    const sec = t === "dark" || t === "sepia" ? t : "light";
+    state.tema = sec;
+    document.documentElement.setAttribute("data-tema", sec);
+    const meta = document.getElementById("metaThemeColor");
+    if (meta) meta.setAttribute("content", TEMA_RENK[sec]);
+    document.querySelectorAll("[data-tema]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.tema === sec));
+    });
+    tercihYaz();
   }
-  if (d.secim !== undefined) {
-    durum.secim = Number(d.secim);
-    return ciz(false);
+
+  function yaziUygula(fs) {
+    const sec = fs === "s" || fs === "l" ? fs : "m";
+    state.fs = sec;
+    document.documentElement.setAttribute("data-fs", sec);
+    document.querySelectorAll("[data-fs]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.fs === sec));
+    });
+    tercihYaz();
   }
-  if (d.prova) {
-    durum.provaSecim = Number(d.prova);
-    durum.prova = 1;
-    return provaCiz();
+
+  /* ─── Bildirim & Pano ─── */
+  let toastTimer = null;
+  function bildir(msg) {
+    const el = document.getElementById("bildirim");
+    el.textContent = msg;
+    el.classList.add("gorunur");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("gorunur"), 2800);
   }
-  const s = senaryolar.find((x) => x.id === durum.senaryo);
-  switch (d.eylem) {
-    case "prova":
-      durum.prova = 0;
-      durum.provaSecim = null;
-      return provaCiz();
-    case "provaSon":
-      durum.prova = 2;
-      return provaCiz();
-    case "provaBas":
-      durum.prova = 0;
-      durum.provaSecim = null;
-      return provaCiz();
-    case "yazi": {
-      const i = YAZI_OLCEKLER.indexOf(Number(durum.yazi) || 1);
-      const sonraki = YAZI_OLCEKLER[(i + 1) % YAZI_OLCEKLER.length];
-      yaziUygula(sonraki);
-      bildir(`Yazı boyutu: %${Math.round(sonraki * 100)}`);
-      return;
-    }
-    case "yazdir":
-      window.print();
-      return;
-    case "kapat":
-      return kapat();
-    case "gizlilik":
-      return pencere("Gizlilik ve güvenlik", gizlilikGovde());
-    case "kaydet": {
-      if (!s) return;
-      if (kayitli.length >= ADIM_SINIRI) {
-        bildir(`Adımlarım dolu. Yeni bir adım için ${ADIM_SINIRI} kayıttan birini kaldırın.`);
+
+  async function kopyala(metin, mesaj) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(metin);
+        bildir(mesaj);
         return;
       }
-      const yeniAdim = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), senaryo: s.id, kip: durum.kip, durum: "denenecek", tarih: new Date().toISOString() };
-      if (kayitYaz([yeniAdim, ...kayitli])) bildir("Adımlarım’a kaydedildi");
-      return;
-    }
-    case "kopyala":
-      return s && kopyala(s.cumle, "Söz kopyalandı");
-    case "ozet":
-      return s && kopyala(ozetMetni(s), "Özet kopyalandı; paylaşmadan önce düzenleyin");
-    case "hazirlik": {
-      const metin = [
-        "Öğretmen Görüşmesi Hazırlık Kartı",
-        `1. Bir güçlü yan: ${ogrNot.guclu || "(belirtilmedi)"}`,
-        `2. Bir gözlem (yorumsuz): ${ogrNot.gozlem || "(belirtilmedi)"}`,
-        `3. Bir istek (1 haftalık tek düzenleme): ${ogrNot.istek || "(belirtilmedi)"}`,
-        `4. Bir gösterge (işe yaradığını nasıl anlayacağız): ${ogrNot.gosterge || "(belirtilmedi)"}`,
-        `5. Yeniden konuşma tarihi: ${ogrNot.tarih || "(belirtilmedi)"}`,
-      ].join("\n");
-      return kopyala(metin, "Öğretmen görüşme notu panoya kopyalandı");
-    }
-    case "ogrTemizle":
-      ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
-      ogrYaz();
-      ciz(false);
-      bildir("Görüşme kartı temizlendi");
-      return;
-    case "degistir": {
-      const yeniListe = kayitli.map(k => k.id === d.id
-        ? { ...k, durum: k.durum === "denendi" ? "denenecek" : "denendi" }
-        : k);
-      if (kayitYaz(yeniListe)) ciz(false);
-      return;
-    }
-    case "sil":
-      if (kayitYaz(kayitli.filter((x) => x.id !== d.id))) ciz(false);
-      return;
-    case "temizle":
-      if (h.dataset.onay !== "1") {
-        h.dataset.onay = "1";
-        h.textContent = "Emin misiniz? Silmek için yeniden basın";
-        return;
-      }
-      if (kayitYaz([])) ciz(false);
-      else {
-        delete h.dataset.onay;
-        h.textContent = "Hepsini sil";
-      }
-      return;
-    case "disa": {
-      const satirlar = kayitli.map((k) => {
-        const sn = senaryolar.find((x) => x.id === k.senaryo);
-        return sn ? `- [${k.durum === "denendi" ? "x" : " "}] ${sn.baslik}: ${adimMetni(sn, k.kip)}` : "";
-      }).filter(Boolean);
-      return kopyala("Adımlarım\n" + satirlar.join("\n"), "Adımlar kopyalandı");
-    }
-  }
-}
-
-function baslat() {
-  kayitli = kayitOku();
-  ogrNot = ogrOku();
-  document.addEventListener("input", (e) => {
-    const k = e.target && e.target.dataset && e.target.dataset.ogr;
-    if (k && Object.prototype.hasOwnProperty.call(ogrNot, k)) {
-      ogrNot[k] = e.target.value;
-      ogrYaz();
-    }
-  });
-  const trc = tercihOku();
-  temaUygula(trc.tema || "light");
-  yaziUygula(trc.yazi || 1);
-  document.addEventListener("click", tikla);
-  document.addEventListener("input", (e) => {
-    if (e.target.id !== "ara") return;
-    durum.arama = e.target.value;
-    const yer = e.target.selectionStart;
-    ciz(false);
-    const yeni = document.getElementById("ara");
-    yeni.focus();
-    try {
-      yeni.setSelectionRange(yer, yer);
     } catch {}
+    bildir("Pano izni alınamadı; metni elle seçip kopyalayabilirsiniz.");
+  }
+
+  function doiChipsHtml(ids) {
+    const refs = (ids || []).map((id) => PAPER_MAP[id]).filter(Boolean);
+    if (!refs.length) return "";
+    return `<div class="doi-chips">${refs
+      .map(
+        (r) =>
+          `<a class="doi-link" href="https://doi.org/${encodeURIComponent(r.doi)}" target="_blank" rel="noopener noreferrer">${esc(r.yazar.split(",")[0])} (${r.yil}) · doi:${esc(r.doi)} ↗</a>`
+      )
+      .join("")}</div>`;
+  }
+
+  function acilKutuHtml() {
+    return `
+      <aside class="acil" aria-label="Acil durum hatları">
+        <strong>Acil Ruh Sağlığı, MHRS ve Çocuk Güvenliği Hatları</strong>
+        <ul>
+          <li><strong>112 Acil Çağrı Merkezi:</strong> Kendine ya da başkasına zarar verme tehlikesi veya acil tıbbi kriz anında beklemeksizin arayın.</li>
+          <li><strong>ALO 183 Sosyal Destek Hattı (7/24 ücretsiz):</strong> İhmal, istismar, şiddet bildirimi ve aileye yönelik sosyal destek rehberliği.</li>
+          <li><strong>MHRS (182):</strong> Çocuk ve Ergen Ruh Sağlığı (ÇRS) poliklinik değerlendirme randevuları.</li>
+        </ul>
+      </aside>
+    `;
+  }
+
+  /* ══════════════ 1. KAPAK ══════════════ */
+  function viewKapak() {
+    const kayitSet = new Set(adimlarim.map((x) => x.senaryo));
+    const denendiSet = new Set(adimlarim.filter((x) => x.durum === "denendi").map((x) => x.senaryo));
+    return `
+      <section class="cover-plate">
+        <div class="cover-top">
+          <span>Çocuk ve Ergen Ruh Sağlığı · Ebeveyn ve Okul Eylem Atlası</span>
+          <span>v3.0 · 22 PubMed-Doğrulanmış DOI · Çevrimdışı PWA</span>
+        </div>
+
+        <div class="cover-hero">
+          <div>
+            <h1 class="cover-title">DEHB’de Bir Sonraki Adım</h1>
+            <p class="cover-sub">Sabah çıkışından ödev masasına, uyku geçişinden LGS/YKS sürecine: yargılamadan, küçük uygulanabilir adımlarla yürüyen kapsamlı ebeveyn ve okul rehberi.</p>
+            <p class="cover-byline">Özgün eser: <b>Danya Dotan</b> (How to ADHD, MIT) · Türkçe Atlas Uyarlama &amp; Klinik Genişletme: <b>Doç. Dr. Miraç Barış Usta</b></p>
+
+            <div class="ilk-pusula" aria-label="Rehber özeti ve sınırlar">
+              <div class="pusula-kart"><b>Bu atlas nedir?</b>Özgün 8 durumun tamamını koruyup 4 ek klinik durum, 5 yaş dönemi ekseni, 24 saatlik ritim çizelgesi, 6 konuşma provası ve 22 doğrulanmış DOI ile genişleten etkileşimli rehberdir.</div>
+              <div class="pusula-kart"><b>Kimin için?</b>4–18 yaş arası çocuğu olan ebeveynler, öğretmenler, okul rehberlik servisleri ve ÇRS asistanları için tasarlandı.</div>
+              <div class="pusula-kart"><b>Gizlilik &amp; klinik sınır</b>Tanı koymaz, puan üretmez, tedavinin yerini tutmaz. Seçtiğiniz adımlar ve öğretmen kartı notları tarayıcıya kaydedilmez (yalnızca açık oturumda çalışır).</div>
+            </div>
+
+            <div class="dugme-sira" style="margin-top:16px;">
+              <button type="button" class="btn ana" data-gez="durumlar">12 Gündelik Durumu Aç</button>
+              <button type="button" class="btn" data-gez="yas">Yaşa Göre DEHB (4–18)</button>
+              <button type="button" class="btn" data-gez="prova">6 Konuşma Provası</button>
+              <button type="button" class="btn" data-gez="okul">Türkiye Okul &amp; RAM</button>
+            </div>
+          </div>
+
+          <figure class="cover-media">
+            <img src="assets/img/kapak-levha.jpg?v=2" alt="DEHB’de günlük durumlar, sakin geçiş ritmi ve aile-okul iş birliği kapak levhası" width="1200" height="675" loading="eager" decoding="async">
+            <figcaption>12 gündelik durum · 5 yaş dönemi · 24 saatlik ritim · Türkiye Okul/RAM/BEP yolu</figcaption>
+          </figure>
+        </div>
+
+        <div class="stat-strip" aria-label="Atlas hızlı geçiş özeti">
+          <button type="button" class="stat-tile" data-gez="durumlar"><strong>12</strong><span>Gündelik Durum (8 özgün + 4 Ek)</span></button>
+          <button type="button" class="stat-tile" data-gez="yas"><strong>5</strong><span>Yaş Dönemi (4–18 yaş ekseni)</span></button>
+          <button type="button" class="stat-tile" data-gez="cizelge"><strong>7</strong><span>24 Saatlik Günlük Ritim Dilimi</span></button>
+          <button type="button" class="stat-tile" data-gez="prova"><strong>6</strong><span>Dallanan Konuşma Provası</span></button>
+          <button type="button" class="stat-tile" data-gez="kaynakca"><strong>22</strong><span>PubMed-Doğrulanmış DOI</span></button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">Şu Anda Hangi Anı Yaşıyorsunuz? — Doğrudan Duruma Geçin</div>
+        <div class="durum-noktalar">
+          ${A.senaryolar
+            .map((s) => {
+              const cls = denendiSet.has(s.id) ? " denendi" : kayitSet.has(s.id) ? " kayit" : "";
+              return `<button type="button" class="durum-nokta${cls}" data-durum="${s.id}"><span aria-hidden="true">${s.simge}</span><span>${esc(s.baslik)}</span>${s.ek2026 ? '<span class="ek-etiket">Ek</span>' : ""}</button>`;
+            })
+            .join("")}
+        </div>
+      </section>
+
+      <section class="three-col">
+        <div class="panel">
+          <div class="panel-title">1. Anı Anla</div>
+          <p class="hint">Kriz anında “inat ediyor” yerine DEHB’nin yürütücü işlev ve zaman ufku merceğinden bakın; önce güvenliği ve sakin tonu koruyun.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-title">2. Tek Küçük Adım Seç</div>
+          <p class="hint">Her durumda 3 seçenek bulunur: <b>Denenecek adım</b>, iş çok ağır geldiyse <b>Daha küçük hâli</b> ve <b>Başka bir yol</b>.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-title">3. Dene, Onar ve İş Birliği Kur</div>
+          <p class="hint">Mükemmel gün değil, daha az sürtünme hedeflenir; öğretmen kartı ve RAM/BEP yolu okul desteğini tek sayfada toplar.</p>
+        </div>
+      </section>
+
+      ${acilKutuHtml()}
+    `;
+  }
+
+  /* ══════════════ 2. DURUMLAR (12 — MASTER-DETAIL) ══════════════ */
+  function filteredSenaryolar() {
+    const q = norm(state.durumAra.trim());
+    return A.senaryolar.filter((s) => {
+      if (state.durumYas !== "hepsi" && s.yas !== "hepsi" && s.yas !== state.durumYas) return false;
+      if (state.durumAlan !== "hepsi" && s.alan !== state.durumAlan) return false;
+      if (!q) return true;
+      return norm([s.baslik, s.ozet, s.neden, s.adim, s.cumle, s.alanEtiket, s.yasEtiket].join(" ")).includes(q);
+    });
+  }
+
+  function viewDurumlar() {
+    const liste = filteredSenaryolar();
+    if (liste.length && !liste.some((x) => x.id === state.durumId)) {
+      state.durumId = liste[0].id;
+      state.kip = "adim";
+      state.soruSecim = null;
+    }
+    const s = A.senaryolar.find((x) => x.id === state.durumId) || A.senaryolar[0];
+    const kipEtiket = { adim: "Denenecek adım", kucuk: "Daha küçük hâli", baska: "Başka bir yol" };
+
+    const yaslar = [
+      ["hepsi", "Her yaş"],
+      ["5-9", "5–9 yaş"],
+      ["10-13", "10–13 yaş"],
+      ["14-18", "14–18 yaş"]
+    ];
+    const alanlar = [
+      ["hepsi", "Tüm alanlar (12)"],
+      ["gecis", "Geçiş & Rutin"],
+      ["okul", "Okul & Ödev"],
+      ["duygu", "Duygu & İlişki"],
+      ["saglik", "Uyku & İlaç"]
+    ];
+
+    return `
+      <div class="view-head">
+        <h1>12 Gündelik Durum — Tek Küçük Adım Atlası</h1>
+        <p class="hint">Soldan yaşadığınız ana en yakın durumu seçin. Özgün Danya Dotan 8 durumu korunmuş, 4 ek klinik durum <span class="ek-etiket">Ek 2026</span> etiketiyle eklenmiştir.</p>
+      </div>
+
+      <section class="panel no-print" style="display:grid; gap:10px; padding:14px 16px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="search" id="durumAra" class="input" style="flex:1 1 240px;" value="${esc(state.durumAra)}" placeholder="Durumlarda ara (ör. sabah, uyku, ilaç, kardeş, kız çocuk, ödev)..." aria-label="Durumlarda ara">
+          <span class="tag">${liste.length} / ${A.senaryolar.length} durum</span>
+          ${state.durumAra || state.durumYas !== "hepsi" || state.durumAlan !== "hepsi" ? '<button type="button" class="linkish" data-eylem="durumSifirla">Filtreleri temizle</button>' : ""}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <div class="chips" role="group" aria-label="Yaş filtresi">
+            ${yaslar.map(([v, l]) => `<button type="button" class="chip" data-dyas="${v}" aria-pressed="${state.durumYas === v}">${l}</button>`).join("")}
+          </div>
+          <div class="chips" role="group" aria-label="Alan filtresi">
+            ${alanlar.map(([v, l]) => `<button type="button" class="chip" data-dalan="${v}" aria-pressed="${state.durumAlan === v}">${l}</button>`).join("")}
+          </div>
+        </div>
+      </section>
+
+      <div class="atlas-layout">
+        <aside class="atlas-index no-print" aria-label="Durum listesi">
+          ${
+            liste.length
+              ? liste
+                  .map(
+                    (it) => `
+                <button type="button" class="idx-card" data-durum="${it.id}" aria-current="${it.id === s.id}">
+                  <div class="idx-top">
+                    <span class="idx-title"><span aria-hidden="true">${it.simge}</span> ${esc(it.baslik)}</span>
+                    ${it.ek2026 ? '<span class="ek-etiket">Ek 2026</span>' : ""}
+                  </div>
+                  <span class="idx-sub">${esc(it.ozet)}</span>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">
+                    <span class="tag">${esc(it.yasEtiket)}</span>
+                    <span class="tag">${esc(it.alanEtiket.replace(" · Ek 2026", ""))}</span>
+                  </div>
+                </button>`
+                  )
+                  .join("")
+              : `<div class="panel"><strong>Eşleşen durum yok.</strong><p class="hint">Filtreleri temizleyip 12 durumun tamamını görebilirsiniz.</p></div>`
+          }
+        </aside>
+
+        <article class="panel detail-stack" id="durum-detay" aria-live="polite">
+          <div style="display:grid; gap:7px; padding-bottom:12px; border-bottom:1px solid var(--line);">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span class="tag tag-accent">${esc(s.yasEtiket)}</span>
+              <span class="tag">${esc(s.alanEtiket)}</span>
+              ${s.ek2026 ? '<span class="ek-etiket">Ek 2026 · Doç. Dr. Miraç Barış Usta</span>' : '<span class="tag">Özgün durum · Danya Dotan</span>'}
+            </div>
+            <h2 style="font-size:calc(28px * var(--fs));"><span aria-hidden="true">${s.simge}</span> ${esc(s.baslik)}</h2>
+            <p class="hint">${esc(s.ozet)}</p>
+          </div>
+
+          <div class="two-col">
+            <div class="box">
+              <h4>Neden Olabilir?</h4>
+              <p>${esc(s.neden)}</p>
+            </div>
+            <div class="box box-neuro">
+              <h4>DEHB Beyni Merceğinden</h4>
+              <p>${esc(s.beyinNotu)}</p>
+            </div>
+          </div>
+
+          <section class="adim-kutu" aria-live="polite">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span class="tag tag-accent">${kipEtiket[state.kip]}</span>
+              <span style="font-size:0.78rem; color:var(--muted);">Ağır geldiyse alttan daha küçük hâline geçin</span>
+            </div>
+            <h2>${esc(adimMetni(s, state.kip))}</h2>
+            <div class="soz-kutu">
+              <strong style="display:block; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--accent); margin-bottom:2px;">Kullanabileceğiniz Söz</strong>
+              ${esc(s.cumle)}
+            </div>
+            <div class="dugme-sira no-print">
+              <button type="button" class="btn${state.kip === "adim" ? " secili" : ""}" data-kip="adim">İlk öneri</button>
+              <button type="button" class="btn${state.kip === "kucuk" ? " secili" : ""}" data-kip="kucuk">Daha küçük yap</button>
+              <button type="button" class="btn${state.kip === "baska" ? " secili" : ""}" data-kip="baska">Başka bir yol</button>
+              <button type="button" class="btn ana" data-eylem="adimEkle">+ Oturumluk Adımlarıma Ekle</button>
+            </div>
+          </section>
+
+          <div class="two-col">
+            <div class="box box-good">
+              <h4>Ne İşe Yarar? (Sürtünmeyi Azaltır)</h4>
+              <ul>${s.iyiYarar.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+            <div class="box box-risk">
+              <h4>Neyi Artırır? (Kaçınılması Yararlı)</h4>
+              <ul>${s.artirir.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          </div>
+
+          <section class="soru-kutu no-print">
+            <h3 style="font-size:1.05rem;">Adımı size uyarlamak için tek soru</h3>
+            <div class="secenekler iki">
+              <button type="button" class="secenek" data-soru="0" aria-pressed="${state.soruSecim === 0}">${esc(s.soru[0])}</button>
+              <button type="button" class="secenek" data-soru="1" aria-pressed="${state.soruSecim === 1}">${esc(s.soru[1])}</button>
+            </div>
+            ${state.soruSecim !== null ? `<div class="yanit-kutu">${esc(s.yanit[state.soruSecim])}</div>` : ""}
+          </section>
+
+          ${s.uyari ? `<div class="box box-risk"><h4>Ne Zaman Başka Yardım?</h4><p>${esc(s.uyari)}</p></div>` : ""}
+
+          ${s.okul ? `<div class="box box-mid"><h4>Okul &amp; RAM Köprüsü</h4><p>Bu durum için Türkiye’deki okul rehberliği, RAM, BEP ve tek sayfalık öğretmen görüşme kartına geçebilirsiniz: <button type="button" class="linkish" data-gez="okul">Okul ve RAM sekmesini aç →</button></p></div>` : ""}
+
+          <div class="dugme-sira no-print">
+            <button type="button" class="btn" data-eylem="sozKopyala">📋 Sözü kopyala</button>
+            <button type="button" class="btn" data-eylem="ozetKopyala">📝 Bakım veren özeti kopyala</button>
+            <button type="button" class="btn" data-eylem="yazdir">🖨️ Kartı yazdır / PDF</button>
+          </div>
+
+          <div>
+            <div class="panel-title" style="margin-bottom:4px;">Dayandığı Kanıtlar</div>
+            <p class="hint" style="font-size:0.82rem;">Tek tek adımlar ayrı sınanmış tedaviler değildir; davranışsal ebeveyn eğitimi ve klinik kılavuz ilkelerine dayanır.</p>
+            ${doiChipsHtml(s.doiIds)}
+          </div>
+        </article>
+      </div>
+    `;
+  }
+
+  /* ══════════════ 3. YAŞA GÖRE DEHB GELİŞİM ŞERİDİ ══════════════ */
+  function viewYas() {
+    const y = A.yasDonemleri.find((x) => x.id === state.yasId) || A.yasDonemleri[0];
+    const idx = A.yasDonemleri.findIndex((x) => x.id === y.id);
+    const ilgililer = (y.ilgiliDurumlar || []).map((id) => A.senaryolar.find((s) => s.id === id)).filter(Boolean);
+
+    return `
+      <div class="view-head">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <h1>Yaşa Göre DEHB Gelişim Ekseni (4–18 Yaş)</h1>
+          <span class="ek-etiket">Ek 2026</span>
+        </div>
+        <p class="hint">DEHB çocukluktan ergenliğe sabit kalmaz; hareketlilik azalsa bile yürütücü işlev, okul ve sosyal talepler değişir. İncelemek istediğiniz yaş dönemini seçin.</p>
+      </div>
+
+      <div class="agestrip" role="listbox" aria-label="DEHB yaş dönemleri">
+        ${A.yasDonemleri
+          .map(
+            (d) => `
+          <button type="button" class="agebtn" role="option" data-yasdonem="${d.id}" aria-selected="${d.id === y.id}">
+            <span class="a">${esc(d.aralik)}</span>
+            <span class="n">${esc(d.ad)}</span>
+            <span class="bar" title="Yürütücü işlev çevresel talep yoğunluğu"><i style="width:${d.yogunluk}%"></i></span>
+          </button>`
+          )
+          .join("")}
+      </div>
+
+      <section class="panel" style="display:grid; gap:16px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line);">
+          <div>
+            <span class="tag tag-accent">${esc(y.aralik)} · Yürütücü İşlev &amp; Çevre Dengesi</span>
+            <h2 style="font-size:calc(30px * var(--fs)); margin-top:6px;">${esc(y.ad)}</h2>
+            <p class="hint" style="margin-top:4px;">${esc(y.ozet)}</p>
+          </div>
+          <div class="dugme-sira no-print">
+            <button type="button" class="btn kucuk" data-yasdonem="${idx > 0 ? A.yasDonemleri[idx - 1].id : y.id}" ${idx === 0 ? "disabled" : ""}>← Önceki yaş</button>
+            <button type="button" class="btn kucuk" data-yasdonem="${idx < A.yasDonemleri.length - 1 ? A.yasDonemleri[idx + 1].id : y.id}" ${idx === A.yasDonemleri.length - 1 ? "disabled" : ""}>Sonraki yaş →</button>
+          </div>
+        </div>
+
+        <div class="age-grid">
+          <div style="display:grid; gap:12px;">
+            <div class="two-col">
+              <div class="box">
+                <h4>Evde Nasıl Görünür?</h4>
+                <ul>${y.evde.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+              </div>
+              <div class="box">
+                <h4>Okulda Nasıl Görünür?</h4>
+                <ul>${y.okulda.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="box">
+                <h4>Akran İlişkileri</h4>
+                <p>${esc(y.akran)}</p>
+              </div>
+              <div class="box box-mid">
+                <h4>Kız Çocuklarında Sessiz İşaretler</h4>
+                <p>${esc(y.kizIsaret)}</p>
+              </div>
+            </div>
+
+            <div class="box box-good">
+              <h4>Bu Yaşta Ebeveynin Altın 3 Stratejisi</h4>
+              <ol>${y.altinUc.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+            </div>
+
+            <div class="box box-risk">
+              <h4>Kırmızı Bayraklar (Beklemeden ÇRS Başvurusu)</h4>
+              <ul>${y.kirmiziBayrak.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:12px;">
+            <div class="box box-neuro">
+              <h4>Nörobiyoloji &amp; Yürütücü İşlev Olgunlaşması</h4>
+              <p style="margin-bottom:8px;">${esc(y.beyin.ozet)}</p>
+              <p style="padding:9px 11px; border-radius:8px; background:var(--sunk); font-size:0.84rem;"><strong>Uyku &amp; biyolojik saat:</strong> ${esc(y.beyin.uyku)}</p>
+            </div>
+
+            <div class="box box-neuro">
+              <h4>Uluslararası Kılavuz Basamağı</h4>
+              <p>${esc(y.kilavuz)}</p>
+            </div>
+
+            <div class="box">
+              <h4>Bu Yaşta En Sık Kullanılan Durum Kartları</h4>
+              <div class="durum-noktalar" style="margin-top:4px;">
+                ${ilgililer.map((s) => `<button type="button" class="durum-nokta" data-durum="${s.id}"><span aria-hidden="true">${s.simge}</span> ${esc(s.baslik)}</button>`).join("")}
+              </div>
+            </div>
+
+            <div>
+              <div class="panel-title" style="margin-bottom:4px;">İlgili Doğrulanmış Kaynaklar</div>
+              ${doiChipsHtml(y.doiIds)}
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  /* ══════════════ 4. 24 SAATLİK GÜNLÜK RİTİM ÇİZELGESİ ══════════════ */
+  function viewCizelge() {
+    return `
+      <div class="view-head">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <h1>24 Saatlik Günlük DEHB Ritim &amp; Sürtünme Çizelgesi</h1>
+          <span class="ek-etiket">Ek 2026</span>
+        </div>
+        <p class="hint">DEHB’de zorluk gün boyunca eşit dağılmaz; sürtünme özellikle geçiş, açlık, yorgunluk ve uyku pencerelerinde tepe yapar. Her zaman diliminden ilgili durum kartına tek tıkla geçebilirsiniz.</p>
+      </div>
+
+      <div class="ritim-list">
+        ${A.gunlukRitim
+          .map(
+            (r) => `
+          <article class="ritim-row">
+            <div>
+              <div class="ritim-saat">${esc(r.saat)}</div>
+              <div class="ritim-ad">${esc(r.ad)}</div>
+              <div class="meter ${r.renk}" aria-label="Sürtünme düzeyi: ${r.yuk}/5">
+                ${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= r.yuk ? "on" : ""}"></i>`).join("")}
+              </div>
+              <div style="margin-top:4px;"><span class="tag ${r.renk === "bad" ? "tag-bad" : "tag-mid"}">${esc(r.yukEtiket)}</span></div>
+            </div>
+            <div class="ritim-col">
+              <b>Sık Tetikleyici</b>
+              <p>${esc(r.tetikleyici)}</p>
+            </div>
+            <div class="ritim-col">
+              <b>Önleyici Düzenleme &amp; Anlık Adım</b>
+              <p style="margin-bottom:5px;"><strong>Önceden:</strong> ${esc(r.onleyici)}</p>
+              <p><strong>Anında:</strong> ${esc(r.anlikAdim)}</p>
+            </div>
+            <div class="no-print">
+              <button type="button" class="btn kucuk" data-durum="${r.durumId}">Durumu aç →</button>
+            </div>
+          </article>`
+          )
+          .join("")}
+      </div>
+
+      <div class="panel no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <p class="hint">Bu çizelgeyi buzdolabına asmak veya eşinizle/bakımverenle paylaşmak için tek sayfada yazdırabilirsiniz.</p>
+        <button type="button" class="btn ana" data-eylem="yazdir">🖨️ Günlük Çizelgeyi Yazdır / PDF</button>
+      </div>
+    `;
+  }
+
+  /* ══════════════ 5. 6 DALLANAN KONUŞMA PROVASI ══════════════ */
+  function viewProva() {
+    const p = A.provalar.find((x) => x.id === state.provaId) || A.provalar[0];
+    const secilen = state.provaSecim !== null ? p.secenekler[state.provaSecim] : null;
+
+    return `
+      <div class="view-head">
+        <h1>6 Dallanan Konuşma Provası</h1>
+        <p class="hint">Sakin bir anda iki farklı ebeveyn yanıtının olası akışını ve onarım cümlesini deneyin. Puan yok, doğru-yanlış sınavı değil; amaç kriz anında elinizin altında sakin cümleler biriktirmek.</p>
+      </div>
+
+      <div class="atlas-layout">
+        <aside class="atlas-index" aria-label="Konuşma provaları">
+          ${A.provalar
+            .map(
+              (pr) => `
+            <button type="button" class="idx-card" data-provaid="${pr.id}" aria-current="${pr.id === p.id}">
+              <div class="idx-top">
+                <span class="idx-title">${esc(pr.baslik)}</span>
+                ${pr.ek2026 ? '<span class="ek-etiket">Ek 2026</span>' : '<span class="tag">Özgün</span>'}
+              </div>
+              <span class="idx-sub">${esc(pr.baglam)}</span>
+            </button>`
+            )
+            .join("")}
+        </aside>
+
+        <article class="panel detail-stack" aria-live="polite">
+          <div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+              ${p.ek2026 ? '<span class="ek-etiket">Ek 2026 · Klinik Senaryo</span>' : '<span class="tag tag-accent">Özgün Danya Dotan Provası</span>'}
+            </div>
+            <h2 style="font-size:calc(25px * var(--fs));">${esc(p.baslik)}</h2>
+            <p class="hint" style="margin-top:4px;">${esc(p.baglam)}</p>
+          </div>
+
+          <div class="replik">
+            <div>
+              <span class="replik-kim">${esc(p.kim)}</span>
+              <span class="replik-soz">${esc(p.replik)}</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel-title">Bir yanıt seçip olası gidişatı görün:</div>
+            <div class="secenekler">
+              ${p.secenekler
+                .map(
+                  (opt, i) => `
+                <button type="button" class="secenek" data-provasec="${i}" aria-pressed="${state.provaSecim === i}">
+                  <span style="display:block; font-size:0.74rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px;">Seçenek ${i + 1}</span>
+                  ${esc(opt.soz)}
+                </button>`
+                )
+                .join("")}
+            </div>
+          </div>
+
+          ${
+            secilen
+              ? `
+            <div class="box ${state.provaSecim === 0 ? "box-risk" : "box-good"}">
+              <h4>Olası Tepki (${esc(secilen.etiket)})</h4>
+              <p style="font-family:var(--display); font-size:1.05rem; margin-bottom:7px;"><strong>${esc(secilen.karsi)}</strong></p>
+              <p>${esc(secilen.yorum)}</p>
+            </div>
+            <div class="box box-neuro">
+              <h4>Sonra Ne Yapılabilir? — Onarım ve Devam Cümlesi</h4>
+              <p>${esc(secilen.sonraki)}</p>
+            </div>
+            <div class="dugme-sira">
+              <button type="button" class="btn" data-provasec="${state.provaSecim === 0 ? 1 : 0}">Öteki yanıtı dene</button>
+              <button type="button" class="btn ana" data-durum="${p.durumId}">İlgili durum kartına git →</button>
+            </div>
+          `
+              : `<p class="hint">Yukarıdaki iki yanıttan birine dokunun; tepkiyi ve onarım cümlesini hemen görebilirsiniz.</p>`
+          }
+        </article>
+      </div>
+    `;
+  }
+
+  /* ══════════════ 6. ANLA (BİLİM, EFSANELER & EŞ TANI) ══════════════ */
+  function viewAnla() {
+    return `
+      <div class="view-head">
+        <h1>DEHB’yi Anla: Bilimsel Kanıt, Yanılgılar ve Eş Tanı</h1>
+        <p class="hint">Ebeveyn eğitiminin gerçek sınırları, kılavuz basamakları, sık karşılaşılan 8 yanlış inanış ve DEHB’ye sıklıkla eşlik eden 6 klinik tablo.</p>
+      </div>
+
+      <section class="two-col">
+        ${A.anlaKonular
+          .map(
+            (k) => `
+          <article class="panel" style="display:grid; gap:9px; align-content:start;">
+            <h2 style="font-size:1.18rem;"><span aria-hidden="true">${k.simge}</span> ${esc(k.baslik)}</h2>
+            <p style="font-size:0.9rem; line-height:1.58;">${esc(k.govde)}</p>
+            ${doiChipsHtml(k.doiIds)}
+          </article>`
+          )
+          .join("")}
+      </section>
+
+      <section class="panel" style="display:grid; gap:14px;">
+        <div>
+          <div class="panel-title">Kanıta Dayalı Psikoeğitim · Ek 2026</div>
+          <h2>DEHB Hakkında Doğru Bilinen 8 Yanlış</h2>
+        </div>
+        <div class="two-col">
+          ${A.yanilgilar
+            .map(
+              (m) => `
+            <article class="box" style="background:var(--surface); display:grid; gap:7px; align-content:start;">
+              <strong style="font-family:var(--display); color:var(--bad); font-size:0.98rem;">${esc(m.yanlis)}</strong>
+              <p style="font-size:0.87rem;">${esc(m.dogru)}</p>
+              ${doiChipsHtml(m.doiIds)}
+            </article>`
+            )
+            .join("")}
+        </div>
+      </section>
+
+      <section class="panel" style="display:grid; gap:14px;">
+        <div>
+          <div class="panel-title">Yalnızca “DEHB’dendir” Deyip Geçmeyin · Ek 2026</div>
+          <h2>Sık Eşlik Eden 6 Durum</h2>
+          <p class="hint">Amerikan Pediatri Akademisi kılavuzu (Wolraich 2019), eşlik eden durumların sistematik olarak taranmasını temel klinik standart sayar.</p>
+        </div>
+        <div class="three-col">
+          ${A.esTanilar
+            .map(
+              (e) => `
+            <article class="box box-neuro" style="display:grid; gap:6px; align-content:start;">
+              <h3 style="font-size:1rem;">${esc(e.ad)}</h3>
+              <p style="font-size:0.84rem;"><strong>İşaret:</strong> ${esc(e.ipucu)}</p>
+              <p style="font-size:0.84rem; color:var(--muted);"><strong>Ne yapmalı?</strong> ${esc(e.neYapmali)}</p>
+            </article>`
+            )
+            .join("")}
+        </div>
+      </section>
+
+      ${acilKutuHtml()}
+    `;
+  }
+
+  /* ══════════════ 7. OKUL, ÇÖZGER, RAM, BEP & ÖĞRETMEN KARTI ══════════════ */
+  function viewOkul() {
+    const sc = A.okulSenaryolari.find((x) => x.id === state.okulSenaryoId) || A.okulSenaryolari[0];
+    return `
+      <div class="view-head">
+        <h1>Türkiye’de Okul, ÇÖZGER, RAM ve BEP Rehberi</h1>
+        <p class="hint">Özel Eğitim Hizmetleri Yönetmeliği (RG 30471) ve ÇÖZGER (RG 30692) çerçevesinde ailelerin en sık sorduğu sorular, 12 maliyetsiz sınıf içi uyarlama ve tek sayfalık öğretmen görüşme kartı.</p>
+      </div>
+
+      <!-- Etkileşimli Senaryo Seçici -->
+      <section class="panel no-print" style="display:grid; gap:13px;">
+        <div>
+          <div class="panel-title">Bana Hangi Okul Yolu Gerekir? · Ek 2026</div>
+          <h2>Çocuğunuzun Durumuna En Yakın Senaryoyu Seçin</h2>
+        </div>
+        <div class="chips" role="group" aria-label="Okul yolu senaryoları">
+          ${A.okulSenaryolari
+            .map((x) => `<button type="button" class="chip" data-okulsc="${x.id}" aria-pressed="${x.id === sc.id}">${esc(x.etiket)}</button>`)
+            .join("")}
+        </div>
+        <div class="box box-neuro" style="display:grid; gap:10px;">
+          <div>
+            <h3 style="font-size:1.15rem;">${esc(sc.baslik)}</h3>
+            <p class="hint" style="margin-top:3px;">${esc(sc.ozet)}</p>
+          </div>
+          <ol style="margin:0; padding-left:19px; display:grid; gap:6px; font-size:0.89rem;">
+            ${sc.adimlar.map((st) => `<li>${esc(st)}</li>`).join("")}
+          </ol>
+          <div class="two-col">
+            <div class="box box-good"><h4>Resmî Belge Durumu</h4><p>${esc(sc.gerekli)}</p></div>
+            <div class="box box-mid"><h4>Dikkat Edilecek Nokta</h4><p>${esc(sc.uyari)}</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÇÖZGER · MEB RAM · BEP Karşılaştırma -->
+      <section class="panel" style="display:grid; gap:13px;">
+        <div>
+          <div class="panel-title">Sık Karıştırılan 3 Süreç · Yönetmelik Dayanaklı</div>
+          <h2>ÇÖZGER, MEB RAM ve Okul BEP Farkları</h2>
+        </div>
+        <div class="three-col">
+          ${A.okulBelgeler
+            .map(
+              (b) => `
+            <article class="box" style="display:grid; gap:7px; align-content:start;">
+              <span class="tag tag-accent" style="justify-self:start;">${esc(b.rozet)}</span>
+              <h3 style="font-size:1.05rem;">${esc(b.baslik)}</h3>
+              <p style="font-size:0.85rem;"><strong>Kim verir?</strong> ${esc(b.kim)}</p>
+              <p style="font-size:0.85rem;"><strong>Ne sağlar?</strong> ${esc(b.neSaglar)}</p>
+              <p style="font-size:0.84rem; color:var(--muted);"><strong>Gizlilik &amp; kritik not:</strong> ${esc(b.not)}</p>
+            </article>`
+            )
+            .join("")}
+        </div>
+        <div class="box box-mid">
+          <h4>Güncel Mevzuat &amp; Sınav Takvimi Hatırlatması</h4>
+          <p>Madde numaraları Özel Eğitim Hizmetleri Yönetmeliği (RG 7.7.2018, sayı 30471: Madde 4, 5, 7, 8, 20, 22) ve ÇÖZGER Yönetmeliği’ne (RG 20.2.2019, sayı 30692) dayanır. Uygulama ve LGS/YKS başvuru tarihleri her yıl MEB ve ÖSYM tarafından güncellenir; işlem öncesi güncel kılavuz ve okul rehberliğiyle teyit edin.</p>
+        </div>
+      </section>
+
+      <!-- Doldurulabilir Öğretmen Görüşme Kartı (100% Bellek İçi!) -->
+      <section class="panel" style="display:grid; gap:13px;">
+        <div>
+          <span class="tag tag-ok">🔒 Yalnızca Açık Oturumda · Tarayıcıya Kaydedilmez</span>
+          <h2 style="margin-top:6px;">✍️ Tek Sayfalık Öğretmen Görüşmesi Hazırlık Kartı</h2>
+          <p class="hint">Çocuğun adını veya kimlik bilgisini yazmanız gerekmez. Hazırladığınız notu kopyalayabilir ya da temiz bir sayfa olarak yazdırabilirsiniz; sekme kapatıldığında tüm alanlar silinir.</p>
+        </div>
+        <div class="ogr-form">
+          <label>
+            <strong>1. Bir güçlü yan</strong>
+            <span>Çocuğun sınıfta veya evde iyi yaptığı somut bir şey</span>
+            <input type="text" class="input" data-ogr="guclu" value="${esc(ogrNot.guclu)}" placeholder="Ör. Merak ettiği konularda yaratıcı sorular soruyor">
+          </label>
+          <label>
+            <strong>2. Yorumsuz bir gözlem</strong>
+            <span>Suçlamadan, ne zaman ve tam olarak ne oluyor?</span>
+            <input type="text" class="input" data-ogr="gozlem" value="${esc(ogrNot.gozlem)}" placeholder="Ör. Teneffüs dönüşü ilk 5 dk defteri açmakta zorlanıyor">
+          </label>
+          <label>
+            <strong>3. Bir haftalık tek istek</strong>
+            <span>Birlikte denenecek küçük, net sınıf içi düzenleme</span>
+            <input type="text" class="input" data-ogr="istek" value="${esc(ogrNot.istek)}" placeholder="Ör. Ders başında sırasına dokunup ilk soruyu işaret etmek">
+          </label>
+          <label>
+            <strong>4. Başarı göstergesi</strong>
+            <span>İşe yaradığını 1 hafta sonra neye bakarak anlayacağız?</span>
+            <input type="text" class="input" data-ogr="gosterge" value="${esc(ogrNot.gosterge)}" placeholder="Ör. Haftanın 3 günü ilk 5 dakikada kalemi eline alması">
+          </label>
+          <label class="full">
+            <strong>5. Yeniden konuşma tarihi</strong>
+            <span>Kısa geri bildirim zamanı</span>
+            <input type="text" class="input" data-ogr="tarih" value="${esc(ogrNot.tarih)}" placeholder="Ör. Önümüzdeki Cuma 5 dakikalık kısa geri bildirim">
+          </label>
+        </div>
+        <div class="dugme-sira no-print">
+          <button type="button" class="btn ana" data-eylem="ogrKopyala">📋 Görüşme notunu kopyala</button>
+          <button type="button" class="btn" data-eylem="yazdir">🖨️ Kartı yazdır / PDF</button>
+          <button type="button" class="btn" data-eylem="ogrTemizle">Temizle</button>
+        </div>
+      </section>
+
+      <!-- 12 Maliyetsiz Sınıf İçi Uyarlama -->
+      <section class="panel" style="display:grid; gap:12px;">
+        <div>
+          <div class="panel-title">Öğretmenle Paylaşılabilecek Pratik Liste · Ek 2026</div>
+          <h2>12 Maliyetsiz, Kanıta Dayalı Sınıf İçi Düzenleme</h2>
+        </div>
+        <div class="check-grid">
+          ${A.sinifUyarlamalari
+            .map((m, i) => `<div class="check-card"><span class="check-no">${i + 1}</span><span>${esc(m)}</span></div>`)
+            .join("")}
+        </div>
+      </section>
+    `;
+  }
+
+  /* ══════════════ 8. KAYNAKÇA (22 PUBMED-DOĞRULANMIŞ DOI) ══════════════ */
+  function viewKaynakca() {
+    const say = (t) => (t === "hepsi" ? A.kaynaklar.length : A.kaynaklar.filter((k) => k.tema === t).length);
+    const temalar = [
+      ["hepsi", `Tümü (${say("hepsi")})`],
+      ["ebeveyn", `Ebeveynlik & Stres (${say("ebeveyn")})`],
+      ["kilavuz", `Kılavuz & Tedavi (${say("kilavuz")})`],
+      ["okul", `Okul & Öğretmen (${say("okul")})`],
+      ["duygu_uyku", `Uyku & Duygu (${say("duygu_uyku")})`],
+      ["ekran_ergen", `Ekran & Ergenlik (${say("ekran_ergen")})`]
+    ];
+    const q = norm(state.kaynakAra.trim());
+    let list = A.kaynaklar.filter((k) => {
+      if (state.kaynakTema !== "hepsi" && k.tema !== state.kaynakTema) return false;
+      if (!q) return true;
+      return norm([k.yazar, k.baslik, k.dergi, k.ozet, k.tur, k.temaAd, String(k.yil), k.doi, k.pmid].join(" ")).includes(q);
+    });
+    if (state.kaynakSira === "eski") list = [...list].reverse();
+
+    return `
+      <div class="view-head">
+        <h1>Bilimsel Kaynakça ve Mevzuat (22 PubMed-Doğrulanmış DOI)</h1>
+        <p class="hint">Tüm makalelerin başlık, yazar, dergi, PMID ve DOI bilgileri PubMed kayıtlarıyla doğrulanmıştır (en güncel 2026 yayınları dâhil).</p>
+      </div>
+
+      <section class="panel no-print" style="display:grid; gap:10px; padding:14px 16px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="search" id="kaynakAra" class="input" style="flex:1 1 250px;" value="${esc(state.kaynakAra)}" placeholder="Yazar, konu veya dergi ara (ör. Daley, Nourredine, uyku, kız, Lancet, RKÇ)..." aria-label="Kaynaklarda ara">
+          <span class="tag">${list.length} / ${A.kaynaklar.length} yayın</span>
+          ${state.kaynakTema !== "hepsi" || state.kaynakAra || state.kaynakSira !== "yeni" ? '<button type="button" class="linkish" data-eylem="kaynakSifirla">Sıfırla</button>' : ""}
+        </div>
+        <div class="chips" role="group" aria-label="Kaynak teması">
+          ${temalar.map(([v, l]) => `<button type="button" class="chip" data-ktema="${v}" aria-pressed="${state.kaynakTema === v}">${l}</button>`).join("")}
+        </div>
+        <div class="chips" role="group" aria-label="Sıralama">
+          <button type="button" class="chip" data-ksira="yeni" aria-pressed="${state.kaynakSira === "yeni"}">En Yeni Önce (2026 → 2014)</button>
+          <button type="button" class="chip" data-ksira="eski" aria-pressed="${state.kaynakSira === "eski"}">Temel Çalışmalar Önce (2014 → 2026)</button>
+        </div>
+      </section>
+
+      <div class="paper-grid">
+        ${
+          list.length
+            ? list
+                .map(
+                  (k) => `
+              <article class="paper-card">
+                <div class="paper-meta">
+                  <span class="year-badge">${k.yil}</span>
+                  <span class="tag tag-accent">${esc(k.temaAd)}</span>
+                  <span class="tag tag-mid">${esc(k.tur)}</span>
+                  <span class="tag">PMID ${esc(k.pmid)}</span>
+                </div>
+                <div class="paper-title">${esc(k.baslik)}</div>
+                <div class="paper-cite">${esc(k.yazar)} — <em>${esc(k.dergi)}</em></div>
+                <div class="paper-take"><strong>Aile &amp; klinik çıkarımı:</strong> ${esc(k.ozet)}</div>
+                <div class="doi-chips">
+                  <a class="doi-link" href="https://doi.org/${encodeURIComponent(k.doi)}" target="_blank" rel="noopener noreferrer">doi:${esc(k.doi)} ↗</a>
+                  <a class="doi-link" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(k.pmid)}/" target="_blank" rel="noopener noreferrer">PubMed ↗</a>
+                </div>
+              </article>`
+                )
+                .join("")
+            : `<div class="panel"><strong>Bu süzgeçle eşleşen yayın yok.</strong></div>`
+        }
+      </div>
+
+      <section class="panel" style="display:grid; gap:10px;">
+        <div class="panel-title">Resmî Mevzuat ve Uluslararası Rehber Bağlantıları</div>
+        <div class="two-col">
+          ${A.resmiKaynaklar
+            .map(
+              (r) => `
+            <a class="box" style="display:grid; gap:4px; text-decoration:none; color:inherit;" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">
+              <strong style="color:var(--accent);">${esc(r.ad)} ↗</strong>
+              <span style="font-size:0.84rem; color:var(--muted);">${esc(r.aciklama)}</span>
+            </a>`
+            )
+            .join("")}
+        </div>
+      </section>
+    `;
+  }
+
+  /* ══════════════ 9. ADIMLARIM (100% BELLEK İÇİ) ══════════════ */
+  function viewAdimlarim() {
+    if (!adimlarim.length) {
+      return `
+        <div class="view-head">
+          <h1>Adımlarım (Açık Oturum Listesi)</h1>
+          <p class="hint">Seçtiğiniz adımlar yalnızca bu açık sekmede bellekte tutulur; sayfa kapatıldığında silinir ve hiçbir yere kaydedilmez.</p>
+        </div>
+        <section class="panel" style="text-align:center; padding:34px 20px; display:grid; gap:10px; justify-items:center;">
+          <div style="font-size:2.1rem;" aria-hidden="true">🌱</div>
+          <h2>Bu oturumda henüz adım seçilmedi</h2>
+          <p class="hint">12 gündelik durumdan birini seçip “Oturumluk Adımlarıma Ekle” düğmesine basın; ardından haftalık buzdolabı kartınızı yazdırabilir veya panoya kopyalayabilirsiniz.</p>
+          <button type="button" class="btn ana" data-gez="durumlar">İlk adımı seç</button>
+        </section>
+      `;
+    }
+    return `
+      <div class="view-head">
+        <h1>Adımlarım (${adimlarim.length} seçili adım)</h1>
+        <p class="hint">Yalnızca açık oturum belleğinde tutulur; kalıcı kullanmak için alttan tek sayfada yazdırabilir veya panoya kopyalayabilirsiniz.</p>
+      </div>
+      <div style="display:grid; gap:10px;">
+        ${adimlarim
+          .map((it) => {
+            const s = A.senaryolar.find((x) => x.id === it.senaryo);
+            if (!s) return "";
+            return `
+            <article class="adim-satir">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span class="tag ${it.durum === "denendi" ? "tag-ok" : "tag-accent"}">${it.durum === "denendi" ? "Denendi ✓" : "Bu hafta denenecek"}</span>
+                <span style="font-size:0.78rem; color:var(--muted);">${esc(s.yasEtiket)}</span>
+              </div>
+              <h3><span aria-hidden="true">${s.simge}</span> ${esc(s.baslik)}</h3>
+              <p>${esc(adimMetni(s, it.kip))}</p>
+              <p style="font-size:0.84rem; color:var(--muted);"><strong>Söz:</strong> ${esc(s.cumle)}</p>
+              <div class="dugme-sira no-print">
+                <button type="button" class="btn kucuk" data-eylem="adimDurum" data-aid="${esc(it.id)}">${it.durum === "denendi" ? "Yeniden denenecek" : "Denedik ✓"}</button>
+                <button type="button" class="btn kucuk" data-durum="${s.id}">Duruma dön</button>
+                <button type="button" class="btn kucuk" data-eylem="adimSil" data-aid="${esc(it.id)}">Kaldır</button>
+              </div>
+            </article>`;
+          })
+          .join("")}
+      </div>
+      <div class="dugme-sira no-print">
+        <button type="button" class="btn ana" data-eylem="yazdir">🖨️ Haftalık kartı yazdır / PDF</button>
+        <button type="button" class="btn" data-eylem="adimKopyala">📋 Adımlarımı kopyala</button>
+        <button type="button" class="btn" data-eylem="adimTemizle">Listeyi temizle</button>
+      </div>
+    `;
+  }
+
+  /* ─── Anlık Atlas İçi Arama (/ veya Ctrl+K) ─── */
+  function buildSearchIndex() {
+    const items = [];
+    A.senaryolar.forEach((s) => items.push({ tur: "Durum", baslik: `${s.simge} ${s.baslik}`, alt: s.ozet, hay: norm(`${s.baslik} ${s.ozet} ${s.neden} ${s.adim} ${s.yasEtiket}`), go: () => openDurum(s.id) }));
+    A.yasDonemleri.forEach((y) => items.push({ tur: "Yaş", baslik: `${y.aralik} · ${y.ad}`, alt: y.ozet, hay: norm(`${y.aralik} ${y.ad} ${y.ozet} ${y.kizIsaret} ${y.kilavuz}`), go: () => { state.yasId = y.id; go("yas"); } }));
+    A.gunlukRitim.forEach((r) => items.push({ tur: "Çizelge", baslik: `${r.saat} · ${r.ad}`, alt: r.tetikleyici, hay: norm(`${r.saat} ${r.ad} ${r.tetikleyici} ${r.onleyici}`), go: () => go("cizelge") }));
+    A.provalar.forEach((p) => items.push({ tur: "Prova", baslik: p.baslik, alt: p.baglam, hay: norm(`${p.baslik} ${p.baglam} ${p.replik}`), go: () => { state.provaId = p.id; state.provaSecim = null; go("prova"); } }));
+    A.okulSenaryolari.forEach((o) => items.push({ tur: "Okul & RAM", baslik: o.baslik, alt: o.ozet, hay: norm(`${o.etiket} ${o.baslik} ${o.ozet} ${o.gerekli}`), go: () => { state.okulSenaryoId = o.id; go("okul"); } }));
+    A.kaynaklar.forEach((k) => items.push({ tur: "Kaynak", baslik: `${k.yazar.split(",")[0]} (${k.yil}) — ${k.baslik}`, alt: k.ozet, hay: norm(`${k.yazar} ${k.baslik} ${k.dergi} ${k.ozet} ${k.doi} ${k.yil}`), go: () => { state.kaynakAra = k.yazar.split(" ")[0]; state.kaynakTema = "hepsi"; go("kaynakca"); } }));
+    return items;
+  }
+  const SEARCH_ITEMS = buildSearchIndex();
+  let lastSearchMatches = [];
+
+  function openSearch() {
+    const modal = document.getElementById("searchModal");
+    modal.hidden = false;
+    const inp = document.getElementById("searchInput");
+    inp.value = "";
+    renderSearchResults("");
+    inp.focus();
+  }
+  function closeSearch() {
+    document.getElementById("searchModal").hidden = true;
+  }
+  function renderSearchResults(q) {
+    const nq = norm(q.trim());
+    lastSearchMatches = nq ? SEARCH_ITEMS.filter((it) => it.hay.includes(nq)).slice(0, 18) : SEARCH_ITEMS.slice(0, 10);
+    const box = document.getElementById("searchResults");
+    if (!lastSearchMatches.length) {
+      box.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.88rem;">Eşleşen içerik bulunamadı. Farklı bir sözcük deneyin (ör. uyku, LGS, kız, ödev, Daley).</div>`;
+      return;
+    }
+    box.innerHTML = lastSearchMatches
+      .map(
+        (it, i) => `
+      <button type="button" class="sb-item" data-sr="${i}">
+        <strong><span class="tag tag-accent">${esc(it.tur)}</span> ${esc(it.baslik)}</strong>
+        <span>${esc(it.alt)}</span>
+      </button>`
+      )
+      .join("");
+  }
+
+  /* ─── Gizlilik Penceresi ─── */
+  function openModal(baslik, html) {
+    document.getElementById("pencere-kok").innerHTML = `
+      <div class="perde" data-eylem="modalKapat"></div>
+      <div class="pencere" role="dialog" aria-modal="true" aria-labelledby="p-bas">
+        <div class="pencere-ust"><h2 id="p-bas" style="font-size:1.2rem;">${esc(baslik)}</h2><button type="button" class="kapat" data-eylem="modalKapat" aria-label="Kapat">×</button></div>
+        <div class="pencere-govde">${html}</div>
+      </div>`;
+  }
+  function closeModal() {
+    document.getElementById("pencere-kok").innerHTML = "";
+  }
+
+  /* ─── Çizim & Hash Yönlendirme ─── */
+  const VIEWS = {
+    kapak: viewKapak,
+    ana: viewKapak,
+    durumlar: viewDurumlar,
+    yas: viewYas,
+    cizelge: viewCizelge,
+    prova: viewProva,
+    anla: viewAnla,
+    okul: viewOkul,
+    kaynakca: viewKaynakca,
+    adimlarim: viewAdimlarim
+  };
+
+  function updateNavBadges() {
+    const tabAdim = document.getElementById("tab-adimlarim");
+    if (tabAdim) tabAdim.textContent = adimlarim.length ? `Adımlarım (${adimlarim.length})` : "Adımlarım";
+    const active = state.view === "ana" ? "kapak" : state.view;
+    document.querySelectorAll("[data-gez]").forEach((b) => {
+      const on = b.dataset.gez === active;
+      b.setAttribute("aria-selected", String(on));
+    });
+  }
+
+  function render(scrollTop) {
+    const ana = document.getElementById("ana");
+    ana.innerHTML = (VIEWS[state.view] || viewKapak)();
+    updateNavBadges();
+    if (scrollTop) {
+      window.scrollTo(0, 0);
+    }
+    updateReadProgress();
+  }
+
+  function go(view, push = true) {
+    const v = view === "ana" ? "kapak" : VIEWS[view] ? view : "kapak";
+    state.view = v;
+    if (push) {
+      try { history.pushState(null, "", "#" + v); } catch {}
+    }
+    render(true);
+  }
+
+  function openDurum(id, push = true) {
+    if (!A.senaryolar.some((s) => s.id === id)) return go("durumlar", push);
+    state.durumId = id;
+    state.kip = "adim";
+    state.soruSecim = null;
+    state.view = "durumlar";
+    if (push) {
+      try { history.pushState(null, "", "#durum-" + id); } catch {}
+    }
+    render(true);
+  }
+
+  function readHash() {
+    const h = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim();
+    if (h.startsWith("durum-")) return openDurum(h.slice(6), false);
+    if (h && VIEWS[h]) return go(h, false);
+    go("kapak", false);
+  }
+
+  function updateReadProgress() {
+    const bar = document.getElementById("readProgBar");
+    if (!bar) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    bar.style.width = Math.min(100, Math.max(0, (window.scrollY / max) * 100)) + "%";
+  }
+
+  /* ─── Olay Dinleyicileri ─── */
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-gez],[data-durum],[data-tema],[data-fs],[data-dyas],[data-dalan],[data-kip],[data-soru],[data-yasdonem],[data-provaid],[data-provasec],[data-okulsc],[data-ktema],[data-ksira],[data-eylem],[data-sr]");
+    if (!el) return;
+    const d = el.dataset;
+
+    if (d.tema) return temaUygula(d.tema);
+    if (d.fs) return yaziUygula(d.fs);
+    if (d.sr !== undefined) {
+      const m = lastSearchMatches[Number(d.sr)];
+      closeSearch();
+      if (m) m.go();
+      return;
+    }
+    if (d.gez) return go(d.gez);
+    if (d.durum) {
+      const sameView = state.view === "durumlar";
+      state.durumId = d.durum;
+      state.kip = "adim";
+      state.soruSecim = null;
+      if (sameView) {
+        try { history.replaceState(null, "", "#durum-" + d.durum); } catch {}
+        render(false);
+        if (window.innerWidth < 960) {
+          const det = document.getElementById("durum-detay");
+          if (det) det.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        openDurum(d.durum);
+      }
+      return;
+    }
+    if (d.dyas) { state.durumYas = d.dyas; return render(false); }
+    if (d.dalan) { state.durumAlan = d.dalan; return render(false); }
+    if (d.kip) { state.kip = d.kip; return render(false); }
+    if (d.soru !== undefined) { state.soruSecim = Number(d.soru); return render(false); }
+    if (d.yasdonem) { state.yasId = d.yasdonem; return render(true); }
+    if (d.provaid) { state.provaId = d.provaid; state.provaSecim = null; return render(false); }
+    if (d.provasec !== undefined) { state.provaSecim = Number(d.provasec); return render(false); }
+    if (d.okulsc) { state.okulSenaryoId = d.okulsc; return render(false); }
+    if (d.ktema) { state.kaynakTema = d.ktema; return render(false); }
+    if (d.ksira) { state.kaynakSira = d.ksira; return render(false); }
+
+    const s = A.senaryolar.find((x) => x.id === state.durumId) || A.senaryolar[0];
+    switch (d.eylem) {
+      case "durumSifirla":
+        state.durumYas = "hepsi"; state.durumAlan = "hepsi"; state.durumAra = ""; return render(false);
+      case "kaynakSifirla":
+        state.kaynakTema = "hepsi"; state.kaynakSira = "yeni"; state.kaynakAra = ""; return render(false);
+      case "adimEkle":
+        if (adimlarim.length >= ADIM_SINIRI) return bildir(`Oturum listesi dolu (${ADIM_SINIRI}).`);
+        adimlarim = [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), senaryo: s.id, kip: state.kip, durum: "denenecek" }, ...adimlarim];
+        updateNavBadges();
+        return bildir("Oturumluk Adımlarım listesine eklendi");
+      case "adimDurum":
+        adimlarim = adimlarim.map((x) => x.id === d.aid ? { ...x, durum: x.durum === "denendi" ? "denenecek" : "denendi" } : x);
+        return render(false);
+      case "adimSil":
+        adimlarim = adimlarim.filter((x) => x.id !== d.aid);
+        return render(false);
+      case "adimTemizle":
+        adimlarim = [];
+        return render(false);
+      case "adimKopyala": {
+        const lines = adimlarim.map((k) => {
+          const sn = A.senaryolar.find((x) => x.id === k.senaryo);
+          return sn ? `- [${k.durum === "denendi" ? "x" : " "}] ${sn.baslik}: ${adimMetni(sn, k.kip)}` : "";
+        }).filter(Boolean);
+        return kopyala("DEHB'de Bu Hafta Denenecek Adımlarım (Kişisel veri içermez)\n" + lines.join("\n"), "Adımlar panoya kopyalandı");
+      }
+      case "sozKopyala":
+        return kopyala(s.cumle, "Kullanılabilecek söz panoya kopyalandı");
+      case "ozetKopyala":
+        return kopyala(`Bakım veren için genel not (Kişisel veri içermez)\nDurum: ${s.baslik}\nDenenecek adım: ${adimMetni(s, state.kip)}\nKullanılabilecek söz: ${s.cumle}\nNot: Genel psikoeğitim içeriğidir; paylaşmadan önce düzenleyin.`, "Bakım veren özeti panoya kopyalandı");
+      case "ogrKopyala": {
+        const txt = [
+          "ÖĞRETMEN GÖRÜŞMESİ HAZIRLIK KARTI",
+          `1. Bir güçlü yan: ${ogrNot.guclu || "(belirtilmedi)"}`,
+          `2. Yorumsuz gözlem: ${ogrNot.gozlem || "(belirtilmedi)"}`,
+          `3. Bir haftalık tek istek: ${ogrNot.istek || "(belirtilmedi)"}`,
+          `4. Başarı göstergesi: ${ogrNot.gosterge || "(belirtilmedi)"}`,
+          `5. Yeniden konuşma tarihi: ${ogrNot.tarih || "(belirtilmedi)"}`,
+          "",
+          "Kaynak: DEHB'de Bir Sonraki Adım (hypothermia15.github.io/dehb-sonraki-adim)"
+        ].join("\n");
+        return kopyala(txt, "Öğretmen görüşme kartı panoya kopyalandı");
+      }
+      case "ogrTemizle":
+        ogrNot = { guclu: "", gozlem: "", istek: "", gosterge: "", tarih: "" };
+        render(false);
+        return bildir("Görüşme kartı temizlendi");
+      case "yazdir":
+        return window.print();
+      case "gizlilik":
+        return openModal(
+          "Gizlilik, Veri Kaydetmeme ve Klinik Sınırlar",
+          `<p><strong>Denetim sizde · Sıfır kişisel veri:</strong> Hesap gerekmez. Seçtiğiniz adımlar ve doldurduğunuz öğretmen görüşme kartı <strong>tarayıcıya kalıcı olarak kaydedilmez</strong>; yalnızca açık oturum belleğinde tutulur ve sayfa kapatıldığında silinir. <code>localStorage</code> yalnızca okuma temanızı ve yazı boyutu tercihinizi saklar.</p>
+           <p><strong>Klinik sınır:</strong> Bu atlas bilgilendirme ve psikoeğitim amaçlıdır; tanı koymaz, ilaç dozu önermez, hekim muayenesinin yerini tutmaz. Acil güvenlik riskinde <strong>112</strong>, ihmal/istismar/şiddet şüphesinde <strong>ALO 183</strong> ile iletişime geçin.</p>`
+        );
+      case "modalKapat":
+        return closeModal();
+    }
   });
+
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "searchInput") return renderSearchResults(t.value);
+    if (t.id === "durumAra") {
+      state.durumAra = t.value;
+      const pos = t.selectionStart;
+      render(false);
+      const el = document.getElementById("durumAra");
+      if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} }
+      return;
+    }
+    if (t.id === "kaynakAra") {
+      state.kaynakAra = t.value;
+      const pos = t.selectionStart;
+      render(false);
+      const el = document.getElementById("kaynakAra");
+      if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} }
+      return;
+    }
+    if (t.dataset && t.dataset.ogr && Object.prototype.hasOwnProperty.call(ogrNot, t.dataset.ogr)) {
+      ogrNot[t.dataset.ogr] = t.value;
+    }
+  });
+
+  document.getElementById("araAc").addEventListener("click", openSearch);
+  document.getElementById("searchClose").addEventListener("click", closeSearch);
+  document.getElementById("searchModal").addEventListener("click", (e) => {
+    if (e.target.id === "searchModal") closeSearch();
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") kapat();
+    if (e.key === "Escape") { closeSearch(); closeModal(); return; }
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if ((e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+      e.preventDefault();
+      openSearch();
+    }
   });
-  window.addEventListener("popstate", adrestenOku);
-  adrestenOku();
-}
 
-if (typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", baslat);
-  else baslat();
-}
-if (typeof module !== "undefined") module.exports = { senaryolar, KAYNAK };
+  window.addEventListener("scroll", updateReadProgress, { passive: true });
+  window.addEventListener("popstate", readHash);
 
-/* GitHub Pages üzerinde ← Rehberler bağlantısını GitHub giriş vitrinine yönlendir */
-(function(){if(typeof location==="undefined"||!location.hostname.endsWith("github.io"))return;var fn=function(){document.querySelectorAll('a[href*="miracbarisusta.com/rehberler"]').forEach(function(a){a.href="https://github.com/hypothermia15#rehberler";});};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fn);else fn();})();
+  // Başlatma
+  temizleEskiKayitlar();
+  const trc = tercihOku();
+  temaUygula(trc.tema || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  yaziUygula(trc.fs || "m");
+  readHash();
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+})();

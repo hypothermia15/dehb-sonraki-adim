@@ -1,13 +1,13 @@
 {
-  "name": "DEHB’de Bir Sonraki Adım",
-  "short_name": "DEHB Adım",
-  "description": "DEHB’li çocuğun ebeveyni için 8 gündelik durumda denenecek tek küçük adım ve Türkiye’de okul/RAM rehberi.",
+  "name": "DEHB’de Bir Sonraki Adım — Eylem Atlası",
+  "short_name": "DEHB Atlası",
+  "description": "DEHB’li çocuğun ebeveyni ve öğretmeni için 12 gündelik durum, 5 yaş dönemi gelişim ekseni, 24 saatlik günlük ritim çizelgesi, 6 konuşma provası, Türkiye Okul/RAM/BEP yolu ve 22 doğrulanmış DOI.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf8f5",
-  "theme_color": "#faf8f5",
+  "background_color": "#ffffff",
+  "theme_color": "#0f5e6e",
   "icons": [
     {
       "src": "favicon.svg",

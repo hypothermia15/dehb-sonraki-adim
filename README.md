@@ -1,18 +1,21 @@
 > [!TIP]
-> **Canlı Uygulama (GitHub Pages):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 27 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler)
+> **Canlı Uygulama (GitHub Pages):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 29 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler)
 
-# DEHB'de Bir Sonraki Adım (Türkçe Uyarlama)
+# DEHB'de Bir Sonraki Adım — Ebeveyn ve Okul Eylem Atlası (v3.0)
 
 [![DEHB'de Bir Sonraki Adım Önizleme](og-image.png)](https://hypothermia15.github.io/dehb-sonraki-adim/)
 
-> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının Türkçe ve Türkiye okul/klinik bağlamına uyarlamasıdır (MIT). **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve uyarlamaların ayrıntısı: [UYARLAMA.md](UYARLAMA.md).
+> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT) Doç. Dr. Miraç Barış Usta tarafından genişletilmiş Türkçe **Ebeveyn ve Okul Eylem Atlası** uyarlamasıdır. **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve kaynak doğrulamaları: [UYARLAMA.md](UYARLAMA.md).
 
-## Türkçe Uyarlamada Neler Var?
+## Türkçe Atlas Uyarlamasında Neler Var?
 
-- **8 Gündelik Kriz ve Geçiş Durumu:** Sabah evden çıkış, ödev masası, ekran kapatma, öfke patlaması, uyku saati, kardeş çatışması, okuldan gelen şikâyet ve ilaç/rutin aksaması için yargısız **"şimdi yapılabilecek tek küçük adım + daha da küçük adım + alternatif"**.
-- **Türkiye Okul, Rehberlik, RAM ve ÇÖZGER Yolu:** Okul rehberlik servisi, Sınıf İçi Uyarlama / BEP ve RAM süreçleri için adım adım ebeveyn kılavuzu.
-- **Doldurulabilir Öğretmen Görüşme Kartı & Yazdırılabilir Haftalık Kart:** Öğretmenle paylaşmak üzere çocuğun güçlü yönlerini, zorlandığı geçiş anlarını ve işe yarayan sınıf ipuçlarını tek sayfada özetleyen yazdırılabilir kartlar.
-- **%100 Tarayıcı İçi Gizlilik & Çevrimdışı PWA:** Hesap, sunucu veya bulut kaydı yoktur; seçilen adımlar yalnızca kullanıcının kendi cihazında (`localStorage`) tutulur ve çevrimdışı çalışır.
+- **12 Gündelik Durum (8 Özgün + 4 `Ek 2026` Klinik Durum):** Sabah çıkışı, ödev başlama, ekran kapatma, duygusal taşma, öğretmen görüşmesi, arkadaşlık, okul reddi, ergen iletişimi + **uyku geçişi, ilaç etki sonu/direnç, kardeş kavgası ve kızlarda sessiz DEHB**. Her kartta 3-kipli küçük adım (*İlk öneri / Daha küçük yap / Başka bir yol*), *Ne İşe Yarar / Neyi Artırır?* karşılaştırması, *DEHB Beyni Merceği* ve yazdırılabilir özet yer alır.
+- **Yaşa Göre DEHB Gelişim Ekseni (`4–18 Yaş`, 5 Dönem):** Okul öncesinden lise/YKS sürecine evde-okulda-akranlarda görünüm, kız çocuklarında sessiz işaretler, beyin/uyku olgunlaşması, AAP/NICE kılavuz basamakları ve kırmızı bayraklar.
+- **24 Saatlik Günlük Ritim & Sürtünme Çizelgesi:** 7 zaman diliminde sürtünme yoğunluğu, sık tetikleyiciler, önleyici düzenlemeler ve anlık müdahaleler (yazdırılabilir).
+- **6 Dallanan Konuşma Provası:** Özgün *Ödev başlamıyor* provası + 5 yeni klinik prova (*Ekran kapatma*, *Sabah krizi*, *Öğretmen mesajı*, *Ergen içe kapanması*, *Kriz sonrası onarım*).
+- **Kapsamlı Türkiye Okul, ÇÖZGER, RAM & BEP Yolu:** 4 etkileşimli okul yolu senaryosu, ÇÖZGER (RG 30692) · MEB RAM (RG 30471) · BEP karşılaştırması, 12 maliyetsiz sınıf içi uyarlama ve tek sayfalık yazdırılabilir **Öğretmen Görüşme Kartı**.
+- **22 PubMed-Doğrulanmış DOI & `/` Anlık Arama:** 2014–2026 arası meta-analizler, ağ meta-analizleri, RKÇ'ler ve uluslararası kılavuzlar (Nourredine 2026 *Lancet Psychiatry*, Carter 2026, Fu 2026, Ryu 2026, Pham 2026, Malkani 2026, Xian 2025, Liu 2025, Faraone 2024, Wolraich 2019, Daley 2014/2018 vb.).
+- **Sıfır Kişisel Veri Kaydı & Çevrimdışı PWA:** Hesap, sunucu veya bulut kaydı yoktur; seçilen adımlar ve öğretmen görüşme kartı yalnızca açık oturum belleğinde tutulur (`localStorage` yalnızca okuma teması ve yazı boyutu tercihini saklar) ve `sw.js` ile çevrimdışı çalışır.
 
 > *Aşağıdaki bölüm özgün İngilizce deponun README metnini korur.*
 

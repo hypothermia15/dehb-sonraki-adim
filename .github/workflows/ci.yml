@@ -1,0 +1,54 @@
+name: Dogrulama (JS, DOI ve Gizlilik)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: JS, JSON, DOI ve Gizlilik Dogrulamasi
+        run: |
+          node --check data.js
+          node --check app.js
+          node --check sw.js
+          node --check telif-koruma.js
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+
+          root = Path('.')
+          json.loads((root / 'manifest.webmanifest').read_text(encoding='utf-8'))
+          idx = (root / 'index.html').read_text(encoding='utf-8')
+          for m in re.finditer(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', idx, re.S):
+              json.loads(m.group(1))
+          inline_scripts = re.findall(r'<script(?![^>]*src=)(?![^>]*application/ld\+json)[^>]*>', idx)
+          assert not inline_scripts, f'Inline scripts found: {inline_scripts}'
+
+          data_js = (root / 'data.js').read_text(encoding='utf-8')
+          app_js = (root / 'app.js').read_text(encoding='utf-8')
+
+          dois = re.findall(r'doi:\s*"(10\.[^"]+)"', data_js)
+          pmids = re.findall(r'pmid:\s*"(\d+)"', data_js)
+          assert len(dois) == 22 and len(set(dois)) == 22, f'Expected 22 unique DOIs, got {len(dois)}'
+          assert len(pmids) == 22 and len(set(pmids)) == 22, f'Expected 22 unique PMIDs, got {len(pmids)}'
+
+          set_keys = re.findall(r'localStorage\.setItem\(\s*([^,\)]+)', app_js)
+          assert set_keys == ['TERCIH_DEPO'], f'Unexpected localStorage.setItem calls: {set_keys}'
+
+          for name, txt in [('index.html', idx), ('data.js', data_js), ('app.js', app_js)]:
+              assert not re.search(r'\b(OÇY|PCEs?)\b', txt), f'Forbidden OÇY/PCE in {name}'
+              assert '2027' not in txt, f'Future year 2027 found in {name}'
+
+          print(f'OK: {len(dois)} unique PubMed DOIs, strict zero-data privacy, and PWA verified.')
+          PY
