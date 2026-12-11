@@ -1,9 +1,9 @@
 'use strict';
-const CACHE = 'dehb-sonraki-adim-v7';
+const CACHE = 'dehb-sonraki-adim-v8';
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=7",
+  "./styles.css?v=8",
   "./data.js?v=7",
   "./app.js?v=7",
   "./telif-koruma.js",

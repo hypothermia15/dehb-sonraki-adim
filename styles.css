@@ -120,14 +120,27 @@ button { font: inherit; color: inherit; }
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.tabbar-inner { padding-block: 8px; }
+.tabbar-inner { padding-block: 7px 6px; display: grid; gap: 6px; }
 .tabrow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px 12px;
   flex-wrap: wrap;
 }
-.brand-cluster { display: flex; align-items: center; gap: 8px; flex: none; }
+.brand-cluster { display: flex; align-items: center; gap: 8px; flex: none; order: 1; }
+.tools { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; order: 2; }
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1 0 100%;
+  order: 3;
+  min-width: 0;
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
 .mast-back {
   display: inline-flex; align-items: center;
   padding: 5px 11px; border-radius: 999px;
@@ -149,15 +162,6 @@ button { font: inherit; color: inherit; }
 .brand-kicker { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
 .brand-name { font-family: var(--display); font-size: 0.98rem; font-weight: 700; color: var(--ink); }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  flex: 1 1 420px;
-  min-width: 0;
-  padding-block: 2px;
-}
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
   flex: none;
@@ -176,7 +180,6 @@ button { font: inherit; color: inherit; }
 .tab:hover { background: var(--sunk); color: var(--ink); }
 .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 
-.tools { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
 .tool-btn {
   display: inline-flex; align-items: center; gap: 5px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
@@ -352,7 +355,7 @@ main.wrap { padding-block: 22px 64px; display: flex; flex-direction: column; gap
   display: grid; gap: 8px;
 }
 @media (min-width: 960px) {
-  .atlas-index { position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; }
+  .atlas-index { position: sticky; top: 108px; max-height: calc(100vh - 130px); overflow-y: auto; padding-right: 4px; }
 }
 .idx-card {
   width: 100%; text-align: left;
@@ -616,7 +619,7 @@ main.wrap { padding-block: 22px 64px; display: flex; flex-direction: column; gap
   .tabrow { gap: 6px; }
   .tools { width: 100%; justify-content: space-between; margin-left: 0; }
   .panel, .cover-plate { padding: 15px; }
-  .btn, .chip, .tab, .tool-btn, .mast-back, .seg-ctl button { min-height: 40px; }
+  .btn, .btn.kucuk, .chip, .tab, .tool-btn, .mast-back, .brand-btn, .durum-nokta, .seg-ctl button { min-height: 42px; }
 }
 
 @media print {
