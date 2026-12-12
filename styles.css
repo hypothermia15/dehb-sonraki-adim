@@ -78,7 +78,7 @@ html[data-fs="l"] { --fs: 1.13; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); overflow-x: clip; }
 body {
   margin: 0;
   background: var(--bg);
@@ -120,26 +120,34 @@ button { font: inherit; color: inherit; }
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.tabbar-inner { padding-block: 7px 6px; display: grid; gap: 6px; }
+.tabbar-inner { padding-block: 7px 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .tabrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
-.brand-cluster { display: flex; align-items: center; gap: 8px; flex: none; order: 1; }
+.brand-cluster { display: flex; align-items: center; gap: 8px; flex: none; order: 1; min-width: 0; }
 .tools { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; order: 2; }
 .tabs {
   display: flex;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   flex: 1 0 100%;
+  width: 100%;
+  max-width: 100%;
   order: 3;
   min-width: 0;
   padding-top: 5px;
+  padding-right: 16px;
   border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
 }
 .mast-back {
   display: inline-flex; align-items: center;
@@ -617,9 +625,13 @@ main.wrap { padding-block: 22px 64px; display: flex; flex-direction: column; gap
 @media (max-width: 720px) {
   .brand-kicker, .t-lbl, .kbd { display: none; }
   .tabrow { gap: 6px; }
-  .tools { width: 100%; justify-content: space-between; margin-left: 0; }
+  .tools { width: 100%; justify-content: space-between; margin-left: 0; gap: 5px; }
   .panel, .cover-plate { padding: 15px; }
-  .btn, .btn.kucuk, .chip, .tab, .tool-btn, .mast-back, .brand-btn, .durum-nokta, .seg-ctl button { min-height: 42px; }
+  .btn, .btn.kucuk, .chip, .tab, .tool-btn, .mast-back, .brand-btn, .durum-nokta { min-height: 42px; }
+  .seg-ctl button { min-height: 36px; padding: 4px 7.5px; font-size: 0.74rem; }
+}
+@media (max-width: 390px) {
+  .seg-ctl button { padding: 4px 6.5px; font-size: 0.72rem; }
 }
 
 @media print {
