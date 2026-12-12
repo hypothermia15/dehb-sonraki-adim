@@ -1,4 +1,4 @@
-# Telif, Atıf ve Veri Koruma Bildirimi (NOTICE)
+# Telif ve Atıf Bildirimi (NOTICE)
 
 ## 1. Özgün Yazılım ve Üst Lisans (MIT)
 Bu depodaki özgün İngilizce yazılım altyapısı Danya Dotan ([how-to-adhd](https://github.com/danyadotan/how-to-adhd)) tarafından MIT Lisansı ile yayımlanmış olup telif ve izin bildirimi [`LICENSE`](LICENSE) dosyasında aynen korunmuştur.
