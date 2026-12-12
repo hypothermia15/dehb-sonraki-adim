@@ -1,9 +1,9 @@
 > [!TIP]
-> **Canlı Uygulama (GitHub Pages):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 29 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler)
+> **Sitede:** [miracbarisusta.com/dehb-sonraki-adim](https://miracbarisusta.com/dehb-sonraki-adim/) · **GitHub Pages (en güncel sürüm):** [**Rehberi Doğrudan Aç →**](https://hypothermia15.github.io/dehb-sonraki-adim/) · **Tüm 29 Rehber:** [GitHub Ana Sayfa](https://github.com/hypothermia15#rehberler)
 
 # DEHB'de Bir Sonraki Adım — Ebeveyn ve Okul Eylem Atlası (v3.0)
 
-[![DEHB'de Bir Sonraki Adım Önizleme](og-image.png)](https://hypothermia15.github.io/dehb-sonraki-adim/)
+[![DEHB'de Bir Sonraki Adım Önizleme](og-image.png)](https://miracbarisusta.com/dehb-sonraki-adim/)
 
 > Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT) Doç. Dr. Miraç Barış Usta tarafından genişletilmiş Türkçe **Ebeveyn ve Okul Eylem Atlası** uyarlamasıdır. **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve kaynak doğrulamaları: [UYARLAMA.md](UYARLAMA.md).
 
