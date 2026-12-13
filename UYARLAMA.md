@@ -1,6 +1,6 @@
 # Türkçe uyarlama
 
-Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT lisansı) Türkçe uyarlamasıdır. Özgün telif bildirimi `LICENSE` dosyasında aynen durur. Özgün yazar bu uyarlamayı incelemiş ya da onaylamış değildir.
+Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT lisansı) Türkçe uyarlamasıdır. Özgün telif bildirimi `LICENSE` dosyasında aynen durur; Türkçe uyarlamanın telif bildirimi `NOTICE.md` dosyasındadır. Özgün yazar bu uyarlamayı incelemiş ya da onaylamış değildir.
 
 Uyarlayan: Doç. Dr. Miraç Barış Usta (çocuk ve ergen psikiyatrisi).
 
