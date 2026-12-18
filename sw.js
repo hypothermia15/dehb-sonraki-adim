@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'dehb-sonraki-adim-v10';
+const CACHE = 'dehb-sonraki-adim-v11';
 const CORE = [
   "./",
   "./index.html",
