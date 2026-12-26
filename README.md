@@ -5,7 +5,7 @@
 
 [![DEHB'de Bir Sonraki Adım Önizleme](og-image.png)](https://miracbarisusta.com/dehb-sonraki-adim/)
 
-> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT) Doç. Dr. Miraç Barış Usta tarafından genişletilmiş Türkçe **Ebeveyn ve Okul Eylem Atlası** uyarlamasıdır. **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve kaynak doğrulamaları: [UYARLAMA.md](UYARLAMA.md).
+> Bu depo, Danya Dotan'ın [How to ADHD (Parent Pilot)](https://github.com/danyadotan/how-to-adhd) çalışmasının (MIT) Doç. Dr. Miraç Barış Usta tarafından genişletilmiş Türkçe **Ebeveyn ve Okul Eylem Atlası** uyarlamasıdır. **Canlı sayfa:** https://hypothermia15.github.io/dehb-sonraki-adim/ · Yapılan tüm ekleme ve kaynak doğrulamaları: [UYARLAMA.md](UYARLAMA.md). Üst lisans (MIT): [LICENSE](LICENSE); uyarlama telifi: [NOTICE.md](NOTICE.md).
 
 ## Türkçe Atlas Uyarlamasında Neler Var?
 
